@@ -273,10 +273,10 @@ class AiController extends Controller
     {
         $text = strtolower($description);
 
-        if ($this->containsAny($text, ['garbage', 'trash', 'dump', 'clean', 'waste'])) {
+        if ($this->containsAny($text, ['garbage', 'grabage', 'garbge', 'trash', 'dump', 'rubbish', 'dustbin', 'clean', 'waste'])) {
             return ['category' => 'garbage', 'priority' => 'medium', 'confidence' => 0.92];
         }
-        if ($this->containsAny($text, ['pothole', 'road', 'crack', 'highway'])) {
+        if ($this->containsAny($text, ['pothole', 'pothol', 'road', 'crack', 'highway'])) {
             $isHigh = $this->containsAny($text, ['accident', 'dangerous', 'broke']);
             return ['category' => 'road', 'priority' => $isHigh ? 'high' : 'medium', 'confidence' => 0.88];
         }
@@ -287,7 +287,7 @@ class AiController extends Controller
         if ($this->containsAny($text, ['light', 'dark', 'bulb', 'streetlight'])) {
             return ['category' => 'light', 'priority' => 'medium', 'confidence' => 0.85];
         }
-        if ($this->containsAny($text, ['traffic', 'signal', 'jam', 'car'])) {
+        if ($this->containsAny($text, ['traffic', 'trafic', 'signal', 'jam', 'car'])) {
             return ['category' => 'traffic', 'priority' => 'medium', 'confidence' => 0.87];
         }
         if ($this->containsAny($text, ['parking', 'illegal park', 'no parking', 'parked', 'vehicle', 'blocking'])) {
@@ -296,7 +296,7 @@ class AiController extends Controller
         if ($this->containsAny($text, ['toilet', 'smell', 'washroom', 'dirty'])) {
             return ['category' => 'toilet', 'priority' => 'low', 'confidence' => 0.83];
         }
-        if ($this->containsAny($text, ['sewage', 'drainage', 'gutters', 'gutter'])) {
+        if ($this->containsAny($text, ['sewage', 'sewag', 'drainage', 'gutters', 'gutter'])) {
             return ['category' => 'sewage', 'priority' => 'high', 'confidence' => 0.89];
         }
         if ($this->containsAny($text, ['pollution', 'smoke', 'chemical', 'industry'])) {

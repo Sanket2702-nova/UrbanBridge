@@ -2,7 +2,12 @@ import React, { useState } from 'react';
 import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2 } from 'lucide-react';
 
 export default function ComplaintDetailModal({ user, complaint, departments, assignComplaint, resolveComplaint, onClose }) {
-  const [selectedDept, setSelectedDept] = useState(complaint.departmentName || 'garbage');
+  const initialDept = (() => {
+    const candidates = [complaint.departmentName, complaint.category];
+    const match = candidates.find((name) => name && departments.some((d) => d.name === name));
+    return match || departments[0]?.name || '';
+  })();
+  const [selectedDept, setSelectedDept] = useState(initialDept);
   const [officerName, setOfficerName] = useState(complaint.officerName || 'Ramesh Kumar');
   const [priority, setPriority] = useState(complaint.priority || 'medium');
   const [showAssign, setShowAssign] = useState(false);

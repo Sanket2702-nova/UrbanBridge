@@ -99,13 +99,14 @@ export default function ComplaintsModule({ user, token, complaints, departments,
     setDescription(text);
 
     clearTimeout(typingTimer.current);
-    if (text.trim().length > 10 && token) {
+    const combined = `${title} ${text}`.trim();
+    if (combined.length > 5 && token) {
       typingTimer.current = setTimeout(async () => {
         try {
           const data = await apiRequest('/ai/triage', {
             method: 'POST',
             token,
-            body: { description: text },
+            body: { description: combined },
           });
           const cls = data.classification;
           if (cls?.category) {
@@ -518,15 +519,15 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                 </div>
                 
                 <div className="absolute bottom-3 right-3">
-                  <span className={`py-1 px-3 rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5 border capitalize ${
-                    c.status === 'resolved' 
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200' 
-                      : c.status === 'assigned' 
-                      ? 'bg-orange-50 text-orange-850 border-orange-200' 
-                      : 'bg-white/60 backdrop-blur-sm text-slate-700 border-slate-800/10'
+                  <span className={`py-1 px-3 rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5 border capitalize backdrop-blur-sm ${
+                    c.status === 'resolved'
+                      ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/30'
+                      : c.status === 'assigned' || c.status === 'in-progress'
+                      ? 'bg-orange-950/90 text-orange-300 border-orange-500/30'
+                      : 'bg-slate-900/85 text-slate-200 border-white/15'
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${
-                      c.status === 'resolved' ? 'bg-emerald-500' : c.status === 'assigned' ? 'bg-orange-500' : 'bg-slate-450'
+                      c.status === 'resolved' ? 'bg-emerald-400' : c.status === 'assigned' || c.status === 'in-progress' ? 'bg-orange-400' : 'bg-slate-400'
                     }`}></span>
                     {c.status}
                   </span>
@@ -534,9 +535,9 @@ export default function ComplaintsModule({ user, token, complaints, departments,
               </div>
 
               <div className="p-5 space-y-2">
-                <span className="text-[10px] text-orange-655 font-bold uppercase tracking-wider">{c.category} department</span>
-                <h4 className="font-display font-bold text-slate-800 text-base leading-snug line-clamp-1">{c.title}</h4>
-                <p className="text-slate-650 text-xs line-clamp-2 leading-relaxed">{c.description}</p>
+                <span className="text-[10px] text-orange-400 font-bold uppercase tracking-wider">{c.category} department</span>
+                <h4 className="font-display font-bold text-white text-base leading-snug line-clamp-1">{c.title}</h4>
+                <p className="text-slate-300 text-xs line-clamp-2 leading-relaxed">{c.description}</p>
               </div>
             </div>
 
