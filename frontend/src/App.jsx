@@ -282,6 +282,15 @@ export default function App() {
     setAuthMode(portalRole === 'citizen' ? 'landing' : 'login');
   };
 
+  const handleUnauthorized = useCallback(() => {
+    clearStoredSession(portalRole);
+    setSession({ user: null, token: '' });
+    setComplaints([]);
+    setDepartments([]);
+    setApiError('Your session expired. Please sign in again.');
+    setAuthMode(portalRole === 'citizen' ? 'landing' : 'login');
+  }, [portalRole]);
+
   const addComplaint = async (newComplaint) => {
     try {
       const data = await apiRequest('/complaints', {
@@ -291,6 +300,10 @@ export default function App() {
       });
       setComplaints((prev) => [normalizeComplaint(data.complaint), ...prev]);
     } catch (err) {
+      if (err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       alert(err.message);
     }
   };
@@ -305,6 +318,10 @@ export default function App() {
       const updated = normalizeComplaint(data.complaint);
       setComplaints((prev) => prev.map((c) => (c.id === id ? updated : c)));
     } catch (err) {
+      if (err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       alert(err.message);
     }
   };
@@ -334,6 +351,10 @@ export default function App() {
       const updated = normalizeComplaint(data.complaint);
       setComplaints((prev) => prev.map((c) => (c.id === id ? updated : c)));
     } catch (err) {
+      if (err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       alert(err.message);
     }
   };
