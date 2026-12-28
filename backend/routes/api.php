@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\ComplaintController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmergencyController;
 use App\Http\Controllers\Api\EnvironmentController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => response()->json([
@@ -39,6 +40,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/complaints/{complaint}/status', [ComplaintController::class, 'updateStatus'])->middleware('role:officer,admin,superadmin');
     Route::patch('/complaints/{complaint}/assign', [ComplaintController::class, 'assign'])->middleware('role:admin,superadmin');
     Route::delete('/complaints/{complaint}', [ComplaintController::class, 'destroy'])->middleware('role:admin,superadmin');
+
+    // Super Admin user management
+    Route::get('/users', [UserController::class, 'index'])->middleware('role:superadmin');
+    Route::post('/users', [UserController::class, 'store'])->middleware('role:superadmin');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('role:superadmin');
 
     // Departments
     Route::get('/departments', [DepartmentController::class, 'index']);

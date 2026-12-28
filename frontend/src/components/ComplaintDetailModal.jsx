@@ -17,8 +17,10 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
   const [aiLoading, setAiLoading] = useState(false);
   const [assigning, setAssigning] = useState(false);
 
+  const isAdmin = user.role === 'admin' || user.role === 'superadmin';
+
   useEffect(() => {
-    if (user.role !== 'admin' || complaint.status === 'resolved' || !token) return;
+    if (!isAdmin || complaint.status === 'resolved' || !token) return;
     let cancelled = false;
 
     const runAiTriage = async () => {
@@ -59,7 +61,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
     return () => {
       cancelled = true;
     };
-  }, [user.role, token, complaint.id, complaint.title, complaint.description, complaint.status, complaint.priority, departments]);
+  }, [isAdmin, token, complaint.id, complaint.title, complaint.description, complaint.status, complaint.priority, departments]);
 
   const [notes, setNotes] = useState('');
   const [compImage, setCompImage] = useState('');
@@ -230,7 +232,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
             </div>
 
             <div className="pt-4 border-t border-white/5 flex flex-col gap-2">
-              {user.role === 'admin' && complaint.status !== 'resolved' && (
+              {isAdmin && complaint.status !== 'resolved' && (
                 <>
                   {aiLoading && (
                     <div className="p-2 rounded-lg bg-orange-500/10 border border-orange-500/20 text-[11px] text-orange-300 flex items-center gap-1.5">

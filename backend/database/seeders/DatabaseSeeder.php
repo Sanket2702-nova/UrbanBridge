@@ -31,6 +31,16 @@ class DatabaseSeeder extends Seeder
             Department::firstOrCreate(['name' => $dept['name']], $dept);
         }
 
+        $superAdmin = User::firstOrCreate(
+            ['email' => 'superadmin@smartcity.gov'],
+            [
+                'name' => 'Chief Administrator',
+                'password' => 'password123',
+                'role' => 'superadmin',
+                'phone' => '+919800000000',
+            ]
+        );
+
         $admin = User::firstOrCreate(
             ['email' => 'admin@smartcity.gov'],
             [

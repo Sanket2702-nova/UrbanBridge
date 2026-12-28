@@ -10,6 +10,7 @@ import AuthForm from './pages/AuthForm';
 import DashboardOverview from './pages/DashboardOverview';
 import ComplaintsModule from './pages/ComplaintsModule';
 import DepartmentsModule from './pages/DepartmentsModule';
+import UsersModule from './pages/UsersModule';
 import { apiRequest } from './api';
 
 const DEPT_LABELS = {
@@ -39,6 +40,9 @@ function normalizeComplaint(c) {
 }
 
 const normalizePath = (p) => (p || '').trim().replace(/\/+$/, '').toLowerCase();
+const SUPERADMIN_PATH = normalizePath(
+  import.meta.env.VITE_SUPERADMIN_PATH || '/superadmin'
+);
 const ADMIN_PATH = normalizePath(
   import.meta.env.VITE_ADMIN_PATH || (import.meta.env.DEV ? '/admin' : '')
 );
@@ -48,6 +52,7 @@ const OFFICER_PATH = normalizePath(
 
 function getPortalRole(pathname) {
   const normalized = normalizePath(pathname);
+  if (SUPERADMIN_PATH && normalized === SUPERADMIN_PATH) return 'superadmin';
   if (ADMIN_PATH && normalized === ADMIN_PATH) return 'admin';
   if (OFFICER_PATH && normalized === OFFICER_PATH) return 'officer';
   return 'citizen';
@@ -254,7 +259,9 @@ export default function App() {
       if (accountRole !== portalRole) {
         apiRequest('/auth/logout', { method: 'POST', token: data.token }).catch(() => {});
         const portalLabel =
-          portalRole === 'admin'
+          portalRole === 'superadmin'
+            ? 'super administrator'
+            : portalRole === 'admin'
             ? 'administrator'
             : portalRole === 'officer'
             ? 'officer'
@@ -498,12 +505,19 @@ export default function App() {
           )}
           {activeTab === 'sos' && <SOSModule user={user} />}
           {activeTab === 'map' && <MapModule complaints={complaints} />}
-          {activeTab === 'departments' && user.role === 'admin' && (
+          {activeTab === 'departments' && (user.role === 'admin' || user.role === 'superadmin') && (
             <DepartmentsModule
               departments={departments}
               onCreateDepartment={createDepartment}
               onUpdateDepartment={updateDepartment}
               onDeleteDepartment={deleteDepartment}
+            />
+          )}
+          {activeTab === 'users' && user.role === 'superadmin' && (
+            <UsersModule
+              token={token}
+              currentUser={user}
+              onUnauthorized={handleUnauthorized}
             />
           )}
         </div>

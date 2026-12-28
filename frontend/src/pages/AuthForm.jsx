@@ -16,6 +16,7 @@ export default function AuthForm({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const isCitizenPortal = portalRole === 'citizen';
+  const isSuperAdminPortal = portalRole === 'superadmin';
   const isAdminPortal = portalRole === 'admin';
   const isOfficerPortal = portalRole === 'officer';
 
@@ -52,10 +53,12 @@ export default function AuthForm({
             className="w-14 h-14 mx-auto rounded-2xl object-contain shadow-lg"
           />
           <h2 className="text-3xl font-display font-bold text-white capitalize">
-            {isAdminPortal ? 'Admin Portal' : isOfficerPortal ? 'Officer Portal' : `${mode} Profile`}
+            {isSuperAdminPortal ? 'Super Admin Portal' : isAdminPortal ? 'Admin Portal' : isOfficerPortal ? 'Officer Portal' : `${mode} Profile`}
           </h2>
           <p className="text-sm text-slate-350">
-            {isAdminPortal
+            {isSuperAdminPortal
+              ? 'Restricted System Governance Access Point'
+              : isAdminPortal
               ? 'Restricted Administrator Access Point'
               : isOfficerPortal
               ? 'Restricted Department Officer Access Point'
@@ -104,7 +107,9 @@ export default function AuthForm({
                 if (error && onClearError) onClearError();
               }}
               placeholder={
-                isAdminPortal
+                isSuperAdminPortal
+                  ? 'e.g. superadmin@smartcity.gov'
+                  : isAdminPortal
                   ? 'e.g. admin@smartcity.gov'
                   : isOfficerPortal
                   ? 'e.g. officer@smartcity.gov'
