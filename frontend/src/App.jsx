@@ -167,6 +167,13 @@ export default function App() {
     }
   }, [token, loadData]);
 
+  const completeAuth = (data) => {
+    localStorage.setItem('sc_last_active', String(Date.now()));
+    setUser(data.user);
+    setToken(data.token);
+    setActiveTab('dashboard');
+  };
+
   const handleLogin = async (email, password) => {
     setApiError('');
     try {
@@ -185,16 +192,11 @@ export default function App() {
             : 'citizen';
         const msg = `This portal is restricted to ${portalLabel} accounts.`;
         setApiError(msg);
-        alert(msg);
         return;
       }
-      localStorage.setItem('sc_last_active', String(Date.now()));
-      setUser(data.user);
-      setToken(data.token);
-      setActiveTab('dashboard');
+      completeAuth(data);
     } catch (err) {
       setApiError(err.message);
-      alert(err.message);
     }
   };
 
@@ -205,13 +207,9 @@ export default function App() {
         method: 'POST',
         body: { name, email, password, role: role || 'citizen', phone: phone || '' },
       });
-      localStorage.setItem('sc_last_active', String(Date.now()));
-      setUser(data.user);
-      setToken(data.token);
-      setActiveTab('dashboard');
+      completeAuth(data);
     } catch (err) {
       setApiError(err.message);
-      alert(err.message);
     }
   };
 
@@ -243,16 +241,12 @@ export default function App() {
     }
   };
 
-  const assignComplaint = async (id, deptName, _officerName, priority) => {
+  const updateComplaint = async (id, path, body) => {
     try {
-      const dept = departments.find((d) => d.name === deptName);
-      const data = await apiRequest(`/complaints/${id}/assign`, {
+      const data = await apiRequest(`/complaints/${id}/${path}`, {
         method: 'PATCH',
         token,
-        body: {
-          departmentId: dept ? dept.id : null,
-          priority: priority || undefined,
-        },
+        body,
       });
       const updated = normalizeComplaint(data.complaint);
       setComplaints((prev) => prev.map((c) => (c.id === id ? updated : c)));
@@ -261,22 +255,20 @@ export default function App() {
     }
   };
 
+  const assignComplaint = async (id, deptName, _officerName, priority) => {
+    const dept = departments.find((d) => d.name === deptName);
+    await updateComplaint(id, 'assign', {
+      departmentId: dept ? dept.id : null,
+      priority: priority || undefined,
+    });
+  };
+
   const resolveComplaint = async (id, notes, image) => {
-    try {
-      const data = await apiRequest(`/complaints/${id}/status`, {
-        method: 'PATCH',
-        token,
-        body: {
-          status: 'resolved',
-          completionNotes: notes,
-          completionImageUrl: image || '',
-        },
-      });
-      const updated = normalizeComplaint(data.complaint);
-      setComplaints((prev) => prev.map((c) => (c.id === id ? updated : c)));
-    } catch (err) {
-      alert(err.message);
-    }
+    await updateComplaint(id, 'status', {
+      status: 'resolved',
+      completionNotes: notes,
+      completionImageUrl: image || '',
+    });
   };
 
   const canAccessCurrentPortal = Boolean(user) && user.role === portalRole;
@@ -293,7 +285,12 @@ export default function App() {
             <AuthForm
               mode={portalRole === 'citizen' ? authMode : 'login'}
               portalRole={portalRole}
-              onSwitch={(mode) => setAuthMode(mode)}
+              error={apiError}
+              onClearError={() => setApiError('')}
+              onSwitch={(mode) => {
+                setApiError('');
+                setAuthMode(mode);
+              }}
               onLogin={handleLogin}
               onRegister={handleRegister}
             />

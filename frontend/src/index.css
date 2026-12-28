@@ -57,11 +57,15 @@
 }
 
 /* Glassmorphism custom classes */
-.glass {
-  background: rgba(20, 28, 25, 0.45);
+.glass,
+.glass-dark {
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass {
+  background: rgba(20, 28, 25, 0.45);
   box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.25),
     0 12px 24px -4px rgba(0, 0, 0, 0.35),
@@ -71,9 +75,6 @@
 
 .glass-dark {
   background: linear-gradient(135deg, rgba(20, 28, 25, 0.55) 0%, rgba(20, 28, 25, 0.30) 100%);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.28),
     0 12px 24px -4px rgba(0, 0, 0, 0.38),

@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import InstallAppButton from '../components/InstallAppButton';
 
-export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLogin, onRegister }) {
+export default function AuthForm({
+  mode,
+  portalRole = 'citizen',
+  error = '',
+  onClearError,
+  onSwitch,
+  onLogin,
+  onRegister,
+}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -56,6 +64,14 @@ export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLog
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-500/15 border border-red-400/30 text-red-200 text-sm text-center"
+            >
+              {error}
+            </div>
+          )}
           {mode === 'register' && (
             <>
               <div>
@@ -80,8 +96,20 @@ export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLog
           <div>
             <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Email Address</label>
             <input 
-              type="email" required value={email} onChange={e => setEmail(e.target.value)}
-              placeholder="e.g. citizen@gmail.com" 
+              type="email"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error && onClearError) onClearError();
+              }}
+              placeholder={
+                isAdminPortal
+                  ? 'e.g. admin@smartcity.gov'
+                  : isOfficerPortal
+                  ? 'e.g. officer@smartcity.gov'
+                  : 'e.g. citizen@gmail.com'
+              }
               className="w-full py-2.5 px-4 rounded-xl glass-input text-sm"
             />
           </div>
@@ -89,7 +117,13 @@ export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLog
           <div>
             <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Password</label>
             <input 
-              type="password" required value={password} onChange={e => setPassword(e.target.value)}
+              type="password"
+              required
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error && onClearError) onClearError();
+              }}
               placeholder="••••••••" 
               className="w-full py-2.5 px-4 rounded-xl glass-input text-sm"
             />

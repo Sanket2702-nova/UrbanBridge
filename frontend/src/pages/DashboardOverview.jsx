@@ -38,6 +38,11 @@ const CATEGORY_PALETTE = [
   { id: 'cat5', start: '#F472B6', end: '#DB2777', glow: '#EC4899' },
 ];
 
+const CHART_GRID_PROPS = { strokeDasharray: '4 4', stroke: 'rgba(255, 255, 255, 0.06)', vertical: false };
+const AXIS_BASE_PROPS = { stroke: '#94a3b8', fontSize: 11, axisLine: false, tickLine: false };
+const X_AXIS_PROPS = { ...AXIS_BASE_PROPS, tick: { fill: '#cbd5e1' } };
+const Y_AXIS_PROPS = { ...AXIS_BASE_PROPS, allowDecimals: false, tick: { fill: '#94a3b8' } };
+
 const PRIORITY_STYLES = {
   critical: { label: 'Critical', bar: 'from-rose-500 to-red-600', text: 'text-rose-400', dot: 'bg-rose-500' },
   high: { label: 'High', bar: 'from-orange-400 to-orange-600', text: 'text-orange-400', dot: 'bg-orange-500' },
@@ -304,24 +309,9 @@ export default function DashboardOverview({ user, complaints }) {
                       <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#F97316" floodOpacity="0.32" />
                     </filter>
                   </defs>
-                  <CartesianGrid strokeDasharray="4 4" stroke="rgba(255, 255, 255, 0.06)" vertical={false} />
-                  <XAxis
-                    dataKey="category"
-                    stroke="#94a3b8"
-                    fontSize={11}
-                    fontWeight={600}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#cbd5e1' }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    stroke="#94a3b8"
-                    fontSize={11}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#94a3b8' }}
-                  />
+                  <CartesianGrid {...CHART_GRID_PROPS} />
+                  <XAxis {...X_AXIS_PROPS} dataKey="category" fontWeight={600} />
+                  <YAxis {...Y_AXIS_PROPS} />
                   <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255, 255, 255, 0.04)', radius: 10 }} />
 
                   {barView === 'stacked' ? (
@@ -493,23 +483,9 @@ export default function DashboardOverview({ user, complaints }) {
                       <stop offset="95%" stopColor="#34D399" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="4 4" stroke="rgba(255, 255, 255, 0.06)" vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    stroke="#94a3b8"
-                    fontSize={11}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#cbd5e1' }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    stroke="#94a3b8"
-                    fontSize={11}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#94a3b8' }}
-                  />
+                  <CartesianGrid {...CHART_GRID_PROPS} />
+                  <XAxis {...X_AXIS_PROPS} dataKey="date" />
+                  <YAxis {...Y_AXIS_PROPS} />
                   <Tooltip content={<CustomTooltip />} />
                   <Area
                     type="monotone"

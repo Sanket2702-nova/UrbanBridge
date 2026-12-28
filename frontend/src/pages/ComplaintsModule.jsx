@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar } from 'lucide-react';
 import ComplaintDetailModal from '../components/ComplaintDetailModal';
 import LocationPicker from '../components/LocationPicker';
 
@@ -407,9 +407,12 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-800/10 bg-transparent flex justify-between items-center text-xs text-slate-600">
-              <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{c.location.address.split(',')[0]}</span>
-              <span>{new Date(c.createdAt).toLocaleDateString()}</span>
+            <div className="p-4 border-t border-white/10 bg-transparent flex justify-between items-center gap-2 text-xs text-slate-300">
+              <span className="flex items-center gap-1 min-w-0 truncate"><MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />{c.location.address.split(',')[0]}</span>
+              <span className="flex items-center gap-1 shrink-0 text-slate-300">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                Registered: {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'N/A'}
+              </span>
             </div>
           </div>
         ))}
