@@ -23,6 +23,8 @@ class UserController extends Controller
                         ->orWhere('area', '');
                 });
             }
+        } else {
+            $query->where('role', '!=', 'citizen');
         }
 
         $users = $query

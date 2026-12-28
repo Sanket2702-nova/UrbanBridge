@@ -264,11 +264,10 @@ export default function UsersModule({ token, currentUser, onUnauthorized }) {
               onChange={(e) => setRoleFilter(e.target.value)}
               className="py-1.5 px-3 rounded-lg glass-input text-xs"
             >
-              <option value="all" className="bg-[#141C19] text-white">All Roles</option>
+              <option value="all" className="bg-[#141C19] text-white">All Staff</option>
               <option value="superadmin" className="bg-[#141C19] text-white">Super Admins</option>
               <option value="admin" className="bg-[#141C19] text-white">Admins</option>
               <option value="officer" className="bg-[#141C19] text-white">Officers</option>
-              <option value="citizen" className="bg-[#141C19] text-white">Citizens</option>
             </select>
           )}
         </div>
@@ -347,10 +346,11 @@ export default function UsersModule({ token, currentUser, onUnauthorized }) {
                                   setEditingId(u.id);
                                   setEditArea(u.area || '');
                                 }}
-                                title="Edit area"
-                                className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
+                                title={u.area ? 'Edit area' : 'Assign area'}
+                                className="py-0.5 px-2 rounded-md bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/30 text-orange-300 text-[10px] font-semibold inline-flex items-center gap-1 transition-colors"
                               >
-                                <Pencil className="w-3 h-3" />
+                                <Pencil className="w-2.5 h-2.5" />
+                                {u.area ? 'Edit' : 'Assign Area'}
                               </button>
                             )}
                           </span>
