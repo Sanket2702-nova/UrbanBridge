@@ -1,5 +1,6 @@
 import React from 'react';
 import { Menu } from 'lucide-react';
+import InstallAppButton from './InstallAppButton';
 
 export default function Header({ activeTab, isSidebarOpen, setIsSidebarOpen }) {
   return (
@@ -16,12 +17,13 @@ export default function Header({ activeTab, isSidebarOpen, setIsSidebarOpen }) {
         </h2>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
+        <InstallAppButton variant="header" />
         <div className="hidden sm:flex items-center gap-1.5 py-1 px-3 rounded-full bg-white/[0.04] border border-white/5 text-xs shadow-sm">
           <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span>
           <span className="text-slate-300 font-semibold">City API Gate Online</span>
         </div>
-        <div className="text-sm text-slate-400">
+        <div className="hidden md:block text-sm text-slate-400">
           M.Sc. IT Project Framework
         </div>
       </div>

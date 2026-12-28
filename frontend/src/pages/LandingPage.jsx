@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sparkles, MessageSquare, TrendingUp, MapPin, ShieldAlert } from 'lucide-react';
+import InstallAppButton from '../components/InstallAppButton';
 
 export default function LandingPage({ onEnter }) {
   return (
@@ -52,6 +53,7 @@ export default function LandingPage({ onEnter }) {
         >
           Create Citizen Account
         </button>
+        <InstallAppButton variant="landing" />
       </div>
       
       <div className="text-slate-300 text-sm mt-4 bg-white/[0.02] backdrop-blur-md py-2 px-6 rounded-lg border border-white/5 shadow-sm">

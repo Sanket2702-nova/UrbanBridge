@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import InstallAppButton from '../components/InstallAppButton';
 
 export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLogin, onRegister }) {
   const [email, setEmail] = useState('');
@@ -134,6 +135,10 @@ export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLog
             )}
           </div>
         )}
+
+        <div className="pt-2">
+          <InstallAppButton variant="subtle" />
+        </div>
       </div>
     </div>
   );
