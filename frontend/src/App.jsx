@@ -54,28 +54,72 @@ function getPortalRole(pathname) {
 
 const SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 
-function isSessionExpired() {
-  const lastActive = Number(localStorage.getItem('sc_last_active') || 0);
-  return !lastActive || Date.now() - lastActive > SESSION_TIMEOUT_MS;
+function getSessionKeys(role) {
+  const suffix = role && role !== 'citizen' ? `_${role}` : '';
+  return {
+    user: `sc_user${suffix}`,
+    token: `sc_token${suffix}`,
+    lastActive: `sc_last_active${suffix}`,
+  };
+}
+
+function clearStoredSession(role) {
+  const keys = getSessionKeys(role);
+  localStorage.removeItem(keys.user);
+  localStorage.removeItem(keys.token);
+  localStorage.removeItem(keys.lastActive);
+}
+
+function isSessionExpired(role) {
+  const { lastActive: key } = getSessionKeys(role);
+  const lastActive = Number(localStorage.getItem(key) || 0);
+  return lastActive > 0 && Date.now() - lastActive > SESSION_TIMEOUT_MS;
+}
+
+function readStoredSession(role) {
+  const keys = getSessionKeys(role);
+  const savedUser = localStorage.getItem(keys.user);
+  const savedToken = localStorage.getItem(keys.token);
+  if (!savedUser || !savedToken) {
+    return { user: null, token: '' };
+  }
+  if (isSessionExpired(role)) {
+    clearStoredSession(role);
+    return { user: null, token: '' };
+  }
+  try {
+    const parsedUser = JSON.parse(savedUser);
+    if (!parsedUser || parsedUser.role !== role) {
+      return { user: null, token: '' };
+    }
+    localStorage.setItem(keys.lastActive, String(Date.now()));
+    return { user: parsedUser, token: savedToken };
+  } catch {
+    clearStoredSession(role);
+    return { user: null, token: '' };
+  }
+}
+
+function saveStoredSession(role, nextUser, nextToken) {
+  const keys = getSessionKeys(role);
+  localStorage.setItem(keys.user, JSON.stringify(nextUser));
+  localStorage.setItem(keys.token, nextToken);
+  localStorage.setItem(keys.lastActive, String(Date.now()));
 }
 
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const portalRole = getPortalRole(pathname);
 
-  const [user, setUser] = useState(() => {
-    if (isSessionExpired()) {
-      localStorage.removeItem('sc_user');
-      localStorage.removeItem('sc_token');
-      localStorage.removeItem('sc_last_active');
-      return null;
-    }
-    const saved = localStorage.getItem('sc_user');
-    return saved ? JSON.parse(saved) : null;
-  });
-  const [token, setToken] = useState(() =>
-    isSessionExpired() ? '' : localStorage.getItem('sc_token') || ''
-  );
+  const [session, setSession] = useState(() => readStoredSession(portalRole));
+  const user = session.user;
+  const token = session.token;
+  const setUser = useCallback((nextUser) => {
+    setSession((prev) => ({ ...prev, user: typeof nextUser === 'function' ? nextUser(prev.user) : nextUser }));
+  }, []);
+  const setToken = useCallback((nextToken) => {
+    setSession((prev) => ({ ...prev, token: typeof nextToken === 'function' ? nextToken(prev.token) : nextToken }));
+  }, []);
   const [complaints, setComplaints] = useState([]);
   const [departments, setDepartments] = useState([]);
 
@@ -87,8 +131,10 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       const nextPath = window.location.pathname;
+      const nextRole = getPortalRole(nextPath);
       setPathname(nextPath);
-      setAuthMode(getPortalRole(nextPath) === 'citizen' ? 'landing' : 'login');
+      setSession(readStoredSession(nextRole));
+      setAuthMode(nextRole === 'citizen' ? 'landing' : 'login');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -96,35 +142,34 @@ export default function App() {
 
   useEffect(() => {
     if (user && token) {
-      localStorage.setItem('sc_user', JSON.stringify(user));
-      localStorage.setItem('sc_token', token);
-      if (!localStorage.getItem('sc_last_active')) {
-        localStorage.setItem('sc_last_active', String(Date.now()));
-      }
+      saveStoredSession(portalRole, user, token);
     } else {
-      localStorage.removeItem('sc_user');
-      localStorage.removeItem('sc_token');
-      localStorage.removeItem('sc_last_active');
+      clearStoredSession(portalRole);
     }
-  }, [user, token]);
+  }, [user, token, portalRole]);
 
   useEffect(() => {
     if (!user || !token) return;
 
+    const { lastActive: lastActiveKey } = getSessionKeys(portalRole);
     let lastWrite = Date.now();
-    const touchActivity = () => {
+    const touchActivity = (force = false) => {
       const now = Date.now();
-      if (now - lastWrite > 10000) {
+      if (force || now - lastWrite > 10000) {
         lastWrite = now;
-        localStorage.setItem('sc_last_active', String(now));
+        localStorage.setItem(lastActiveKey, String(now));
       }
     };
+    const onActivity = () => touchActivity(false);
+    const onBeforeUnload = () => touchActivity(true);
 
     const events = ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'];
-    events.forEach((evt) => window.addEventListener(evt, touchActivity, { passive: true }));
+    events.forEach((evt) => window.addEventListener(evt, onActivity, { passive: true }));
+    window.addEventListener('beforeunload', onBeforeUnload);
 
     const timer = setInterval(() => {
-      if (isSessionExpired()) {
+      if (isSessionExpired(portalRole)) {
+        clearStoredSession(portalRole);
         setUser(null);
         setToken('');
         setComplaints([]);
@@ -135,10 +180,11 @@ export default function App() {
     }, 30000);
 
     return () => {
-      events.forEach((evt) => window.removeEventListener(evt, touchActivity));
+      events.forEach((evt) => window.removeEventListener(evt, onActivity));
+      window.removeEventListener('beforeunload', onBeforeUnload);
       clearInterval(timer);
     };
-  }, [user, token, portalRole]);
+  }, [user, token, portalRole, setUser, setToken]);
 
   const loadData = useCallback(async (activeToken) => {
     if (!activeToken) return;
@@ -176,9 +222,8 @@ export default function App() {
   }, [token, loadData]);
 
   const completeAuth = (data) => {
-    localStorage.setItem('sc_last_active', String(Date.now()));
-    setUser(data.user);
-    setToken(data.token);
+    saveStoredSession(portalRole, data.user, data.token);
+    setSession({ user: data.user, token: data.token });
     setActiveTab('dashboard');
   };
 
