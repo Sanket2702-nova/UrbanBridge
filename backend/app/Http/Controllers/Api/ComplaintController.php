@@ -42,7 +42,7 @@ class ComplaintController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
-            'category' => ['required', 'string', 'in:garbage,water,road,light,traffic,parking,toilet,sewage,pollution,others'],
+            'category' => ['required', 'string', 'in:garbage,water,road,light,traffic,parking,toilet,sewage,pollution,parks,electricity,emergency,animal,others'],
             'priority' => ['sometimes', 'string', 'in:critical,high,medium,low'],
             'location' => ['required', 'array'],
             'location.address' => ['required', 'string'],

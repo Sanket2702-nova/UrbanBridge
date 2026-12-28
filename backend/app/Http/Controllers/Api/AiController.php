@@ -3,12 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Department;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 class AiController extends Controller
 {
+    private const VALID_CATEGORIES = [
+        'garbage', 'water', 'road', 'light', 'traffic', 'parking',
+        'toilet', 'sewage', 'pollution', 'parks', 'electricity',
+        'emergency', 'animal', 'others',
+    ];
+
     public function triage(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -20,9 +27,11 @@ class AiController extends Controller
 
         if ($apiKey) {
             try {
+                $allowed = implode('", "', self::VALID_CATEGORIES);
                 $prompt = sprintf(
-                    'You are a Smart City dispatch assistant. Analyze the following grievance: "%s". Respond with a JSON object containing the fields: "category" (must be one of: "garbage", "water", "road", "light", "traffic", "parking", "toilet", "sewage", "pollution", "others") and "priority" (must be one of: "critical", "high", "medium", "low"). Give only JSON output.',
-                    $description
+                    'You are a Smart City dispatch assistant. Analyze the following grievance: "%s". Respond with a JSON object containing the fields: "category" (must be one of: "%s") and "priority" (must be one of: "critical", "high", "medium", "low"). Give only JSON output.',
+                    $description,
+                    $allowed
                 );
 
                 $response = Http::timeout(10)->post(
@@ -37,13 +46,20 @@ class AiController extends Controller
                 if ($start !== false && $end !== false) {
                     $parsed = json_decode(substr($text, $start, $end - $start + 1), true);
                     if (is_array($parsed) && isset($parsed['category'], $parsed['priority'])) {
+                        $category = in_array($parsed['category'], self::VALID_CATEGORIES, true)
+                            ? $parsed['category']
+                            : $this->heuristicTriage($description)['category'];
+                        $priority = in_array($parsed['priority'], ['critical', 'high', 'medium', 'low'], true)
+                            ? $parsed['priority']
+                            : 'medium';
+
                         return response()->json([
                             'success' => true,
-                            'classification' => [
-                                'category' => $parsed['category'],
-                                'priority' => $parsed['priority'],
+                            'classification' => $this->attachDepartment([
+                                'category' => $category,
+                                'priority' => $priority,
                                 'confidence' => 0.95,
-                            ],
+                            ]),
                         ]);
                     }
                 }
@@ -54,8 +70,23 @@ class AiController extends Controller
 
         return response()->json([
             'success' => true,
-            'classification' => $this->heuristicTriage($description),
+            'classification' => $this->attachDepartment($this->heuristicTriage($description)),
         ]);
+    }
+
+    private function attachDepartment(array $classification): array
+    {
+        $dept = Department::where('name', $classification['category'])->first();
+        if ($dept) {
+            $classification['department'] = [
+                'id' => $dept->id,
+                'name' => $dept->name,
+                'headEmail' => $dept->head_email,
+                'phone' => $dept->phone,
+            ];
+        }
+
+        return $classification;
     }
 
     public function chatbot(Request $request): JsonResponse
@@ -157,6 +188,10 @@ class AiController extends Controller
             'parking' => ['dept' => 'Traffic & Parking', 'sla' => '24 hours', 'label' => 'Illegal Parking'],
             'toilet' => ['dept' => 'Public Sanitation', 'sla' => '24 hours', 'label' => 'Public Toilet'],
             'pollution' => ['dept' => 'Environment & Pollution', 'sla' => '24–48 hours', 'label' => 'Pollution'],
+            'parks' => ['dept' => 'Parks & Horticulture', 'sla' => '48 hours', 'label' => 'Parks & Trees'],
+            'electricity' => ['dept' => 'Power & Electricity', 'sla' => '12–24 hours', 'label' => 'Power / Electricity'],
+            'emergency' => ['dept' => 'Fire & Disaster Response', 'sla' => 'Immediate', 'label' => 'Fire / Disaster'],
+            'animal' => ['dept' => 'Animal Control & Welfare', 'sla' => '24 hours', 'label' => 'Animal Control'],
         ];
 
         $detected = $this->heuristicTriage($message);
@@ -255,7 +290,7 @@ class AiController extends Controller
         if ($this->containsAny($text, ['traffic', 'signal', 'jam', 'car'])) {
             return ['category' => 'traffic', 'priority' => 'medium', 'confidence' => 0.87];
         }
-        if ($this->containsAny($text, ['park', 'illegal', 'vehicle', 'blocking'])) {
+        if ($this->containsAny($text, ['parking', 'illegal park', 'no parking', 'parked', 'vehicle', 'blocking'])) {
             return ['category' => 'parking', 'priority' => 'low', 'confidence' => 0.80];
         }
         if ($this->containsAny($text, ['toilet', 'smell', 'washroom', 'dirty'])) {
@@ -266,6 +301,20 @@ class AiController extends Controller
         }
         if ($this->containsAny($text, ['pollution', 'smoke', 'chemical', 'industry'])) {
             return ['category' => 'pollution', 'priority' => 'high', 'confidence' => 0.86];
+        }
+        if ($this->containsAny($text, ['tree', 'garden', 'park', 'branch', 'horticulture', 'fallen tree'])) {
+            return ['category' => 'parks', 'priority' => 'medium', 'confidence' => 0.84];
+        }
+        if ($this->containsAny($text, ['electricity', 'power', 'wire', 'cable', 'transformer', 'outage', 'blackout', 'shock'])) {
+            $isCritical = $this->containsAny($text, ['spark', 'shock', 'live wire', 'fire']);
+            return ['category' => 'electricity', 'priority' => $isCritical ? 'critical' : 'high', 'confidence' => 0.91];
+        }
+        if ($this->containsAny($text, ['fire', 'collapse', 'earthquake', 'emergency', 'hazard', 'gas leak'])) {
+            return ['category' => 'emergency', 'priority' => 'critical', 'confidence' => 0.94];
+        }
+        if ($this->containsAny($text, ['dog', 'stray', 'animal', 'cattle', 'cow', 'snake', 'monkey', 'bite'])) {
+            $isHigh = $this->containsAny($text, ['bite', 'attack', 'snake', 'aggressive']);
+            return ['category' => 'animal', 'priority' => $isHigh ? 'high' : 'medium', 'confidence' => 0.87];
         }
 
         return ['category' => 'others', 'priority' => 'low', 'confidence' => 0.50];

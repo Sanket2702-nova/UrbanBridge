@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, MapPin, CheckCircle2 } from 'lucide-react';
+import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2 } from 'lucide-react';
 
 export default function ComplaintDetailModal({ user, complaint, departments, assignComplaint, resolveComplaint, onClose }) {
   const [selectedDept, setSelectedDept] = useState(complaint.departmentName || 'garbage');
@@ -87,6 +87,65 @@ export default function ComplaintDetailModal({ user, complaint, departments, ass
                   )}
                 </div>
               )}
+
+              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3 shadow-sm">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-orange-400" />
+                  Status Timeline
+                </span>
+                <ol className="relative border-l border-white/10 ml-2 space-y-3 pl-4 text-xs">
+                  <li className="relative">
+                    <span className="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-orange-500 ring-4 ring-[#141C19] flex items-center justify-center" />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-white flex items-center gap-1"><FilePlus2 className="w-3 h-3 text-orange-400" />Complaint Registered</span>
+                      <span className="text-[11px] text-slate-400">{complaint.createdAt ? new Date(complaint.createdAt).toLocaleString() : '—'}</span>
+                    </div>
+                    <p className="text-slate-400 text-[11px] mt-0.5">Filed by {complaint.citizenName || 'Citizen'}</p>
+                  </li>
+                  <li className="relative">
+                    <span className={`absolute -left-[21px] top-0.5 w-3 h-3 rounded-full ring-4 ring-[#141C19] ${
+                      complaint.status === 'assigned' || complaint.status === 'in-progress' || complaint.status === 'resolved'
+                        ? 'bg-sky-400'
+                        : 'bg-slate-600'
+                    }`} />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`font-semibold flex items-center gap-1 ${
+                        complaint.status === 'pending' ? 'text-slate-500' : 'text-white'
+                      }`}>
+                        <UserCheck className="w-3 h-3 text-sky-400" />Assigned to Department
+                      </span>
+                      {(complaint.status !== 'pending' && complaint.updatedAt) && (
+                        <span className="text-[11px] text-slate-400">{new Date(complaint.updatedAt).toLocaleDateString()}</span>
+                      )}
+                    </div>
+                    <p className="text-slate-400 text-[11px] mt-0.5">
+                      {complaint.departmentName ? (
+                        <span className="capitalize">{complaint.departmentName} Department{complaint.officerName ? ` • ${complaint.officerName}` : ''}</span>
+                      ) : 'Awaiting dispatch'}
+                    </p>
+                  </li>
+                  <li className="relative">
+                    <span className={`absolute -left-[21px] top-0.5 w-3 h-3 rounded-full ring-4 ring-[#141C19] ${
+                      complaint.status === 'resolved' ? 'bg-emerald-400' : 'bg-slate-600'
+                    }`} />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`font-semibold flex items-center gap-1 ${
+                        complaint.status === 'resolved' ? 'text-emerald-300' : 'text-slate-500'
+                      }`}>
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />Resolved
+                      </span>
+                      {complaint.resolutionDetails?.resolvedAt && (
+                        <span className="text-[11px] text-slate-400">{new Date(complaint.resolutionDetails.resolvedAt).toLocaleString()}</span>
+                      )}
+                    </div>
+                    <p className="text-slate-400 text-[11px] mt-0.5">
+                      {complaint.status === 'resolved'
+                        ? (complaint.resolutionDetails?.completionNotes || 'Marked resolved')
+                        : 'Pending resolution'}
+                    </p>
+                  </li>
+                </ol>
+              </div>
             </div>
 
             <div className="pt-4 border-t border-white/5 flex flex-col gap-2">

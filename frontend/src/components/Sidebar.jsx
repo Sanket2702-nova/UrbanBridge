@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp, FileText, MessageSquare, ShieldAlert, MapPin, LogOut } from 'lucide-react';
+import { TrendingUp, FileText, MessageSquare, ShieldAlert, MapPin, LogOut, Building2 } from 'lucide-react';
 
 export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, handleLogout }) {
   return (
@@ -91,6 +91,20 @@ export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, 
             <MapPin className="w-5 h-5" />
             <span>Interactive Map</span>
           </button>
+
+          {user.role === 'admin' && (
+            <button
+              onClick={() => setActiveTab('departments')}
+              className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+                activeTab === 'departments'
+                  ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+              }`}
+            >
+              <Building2 className="w-5 h-5" />
+              <span>Departments</span>
+            </button>
+          )}
         </nav>
       </div>
 

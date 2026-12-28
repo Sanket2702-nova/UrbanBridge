@@ -9,6 +9,7 @@ import LandingPage from './pages/LandingPage';
 import AuthForm from './pages/AuthForm';
 import DashboardOverview from './pages/DashboardOverview';
 import ComplaintsModule from './pages/ComplaintsModule';
+import DepartmentsModule from './pages/DepartmentsModule';
 import { apiRequest } from './api';
 
 const DEPT_LABELS = {
@@ -324,6 +325,41 @@ export default function App() {
     });
   };
 
+  const formatDepartment = (d) => ({
+    ...d,
+    label: DEPT_LABELS[d.name] || d.name,
+  });
+
+  const createDepartment = async (payload) => {
+    const data = await apiRequest('/departments', {
+      method: 'POST',
+      token,
+      body: payload,
+    });
+    const created = formatDepartment(data.department);
+    setDepartments((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+  };
+
+  const updateDepartment = async (id, payload) => {
+    const data = await apiRequest(`/departments/${id}`, {
+      method: 'PATCH',
+      token,
+      body: payload,
+    });
+    const updated = formatDepartment(data.department);
+    setDepartments((prev) =>
+      prev.map((d) => (d.id === id ? updated : d)).sort((a, b) => a.name.localeCompare(b.name))
+    );
+  };
+
+  const deleteDepartment = async (id) => {
+    await apiRequest(`/departments/${id}`, {
+      method: 'DELETE',
+      token,
+    });
+    setDepartments((prev) => prev.filter((d) => d.id !== id));
+  };
+
   const canAccessCurrentPortal = Boolean(user) && user.role === portalRole;
 
   if (!canAccessCurrentPortal) {
@@ -387,6 +423,7 @@ export default function App() {
           {activeTab === 'complaints' && (
             <ComplaintsModule
               user={user}
+              token={token}
               complaints={complaints}
               departments={departments}
               addComplaint={addComplaint}
@@ -410,6 +447,14 @@ export default function App() {
           )}
           {activeTab === 'sos' && <SOSModule user={user} />}
           {activeTab === 'map' && <MapModule complaints={complaints} />}
+          {activeTab === 'departments' && user.role === 'admin' && (
+            <DepartmentsModule
+              departments={departments}
+              onCreateDepartment={createDepartment}
+              onUpdateDepartment={updateDepartment}
+              onDeleteDepartment={deleteDepartment}
+            />
+          )}
         </div>
       </main>
     </div>

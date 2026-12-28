@@ -1,11 +1,20 @@
-import React, { useState, useRef } from 'react';
-import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar } from 'lucide-react';
+import React, { useState, useRef, useMemo } from 'react';
+import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar, Search, RotateCcw } from 'lucide-react';
 import ComplaintDetailModal from '../components/ComplaintDetailModal';
 import LocationPicker from '../components/LocationPicker';
+import { apiRequest } from '../api';
 
-export default function ComplaintsModule({ user, complaints, departments, addComplaint, assignComplaint, resolveComplaint }) {
+const PRIORITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
+
+export default function ComplaintsModule({ user, token, complaints, departments, addComplaint, assignComplaint, resolveComplaint }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -90,28 +99,27 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
     setDescription(text);
 
     clearTimeout(typingTimer.current);
-    if (text.length > 10) {
-      typingTimer.current = setTimeout(() => {
-        const lowercase = text.toLowerCase();
-        let cat = 'others';
-        let prio = 'medium';
-        
-        if (lowercase.includes('garbage') || lowercase.includes('trash') || lowercase.includes('odor') || lowercase.includes('bin')) {
-          cat = 'garbage';
-          prio = 'medium';
-        } else if (lowercase.includes('pothole') || lowercase.includes('road') || lowercase.includes('highway')) {
-          cat = 'road';
-          prio = 'high';
-        } else if (lowercase.includes('leak') || lowercase.includes('pipe') || lowercase.includes('water')) {
-          cat = 'water';
-          prio = 'high';
-        } else if (lowercase.includes('light') || lowercase.includes('bulb') || lowercase.includes('dark')) {
-          cat = 'light';
-          prio = 'medium';
+    if (text.trim().length > 10 && token) {
+      typingTimer.current = setTimeout(async () => {
+        try {
+          const data = await apiRequest('/ai/triage', {
+            method: 'POST',
+            token,
+            body: { description: text },
+          });
+          const cls = data.classification;
+          if (cls?.category) {
+            setAiSuggestion({
+              category: cls.category,
+              priority: cls.priority || 'medium',
+              confidence: Math.round((cls.confidence || 0.9) * 100),
+              departmentName: cls.department?.name || null,
+            });
+          }
+        } catch {
+          setAiSuggestion(null);
         }
-
-        setAiSuggestion({ category: cat, priority: prio, confidence: 94 });
-      }, 800);
+      }, 600);
     } else {
       setAiSuggestion(null);
     }
@@ -157,6 +165,45 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
     link.click();
     document.body.removeChild(link);
   };
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    statusFilter !== 'all' ||
+    priorityFilter !== 'all' ||
+    categoryFilter !== 'all' ||
+    sortBy !== 'newest';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    setPriorityFilter('all');
+    setCategoryFilter('all');
+    setSortBy('newest');
+  };
+
+  const filteredComplaints = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = complaints.filter((c) => {
+      if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+      if (priorityFilter !== 'all' && c.priority !== priorityFilter) return false;
+      if (categoryFilter !== 'all' && c.category !== categoryFilter && c.departmentName !== categoryFilter) return false;
+      if (q) {
+        const haystack = `${c.title} ${c.description} ${c.location?.address || ''} ${c.citizenName || ''} ${c.category}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+      }
+      if (sortBy === 'priority') {
+        return (PRIORITY_RANK[b.priority] || 0) - (PRIORITY_RANK[a.priority] || 0);
+      }
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+  }, [complaints, searchQuery, statusFilter, priorityFilter, categoryFilter, sortBy]);
 
   return (
     <div className="space-y-6">
@@ -361,8 +408,90 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
         </div>
       )}
 
+      <div className="p-4 rounded-2xl glass-dark space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="relative lg:col-span-2">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title, description, address, citizen..."
+              className="w-full py-2 pl-9 pr-3 rounded-xl glass-input text-xs"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="py-2 px-3 rounded-xl glass-input text-xs"
+          >
+            <option value="all" className="bg-[#141C19] text-white">All Statuses</option>
+            <option value="pending" className="bg-[#141C19] text-white">Pending</option>
+            <option value="assigned" className="bg-[#141C19] text-white">Assigned</option>
+            <option value="in-progress" className="bg-[#141C19] text-white">In Progress</option>
+            <option value="resolved" className="bg-[#141C19] text-white">Resolved</option>
+          </select>
+
+          <select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="py-2 px-3 rounded-xl glass-input text-xs"
+          >
+            <option value="all" className="bg-[#141C19] text-white">All Priorities</option>
+            <option value="critical" className="bg-[#141C19] text-white">Critical</option>
+            <option value="high" className="bg-[#141C19] text-white">High</option>
+            <option value="medium" className="bg-[#141C19] text-white">Medium</option>
+            <option value="low" className="bg-[#141C19] text-white">Low</option>
+          </select>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="py-2 px-3 rounded-xl glass-input text-xs"
+          >
+            <option value="all" className="bg-[#141C19] text-white">All Departments</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.name} className="bg-[#141C19] text-white">{d.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <span>
+            Showing <strong className="text-slate-200">{filteredComplaints.length}</strong> of {complaints.length} complaints
+          </span>
+          <div className="flex items-center gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="py-1 px-2.5 rounded-lg glass-input text-xs"
+            >
+              <option value="newest" className="bg-[#141C19] text-white">Sort: Newest First</option>
+              <option value="oldest" className="bg-[#141C19] text-white">Sort: Oldest First</option>
+              <option value="priority" className="bg-[#141C19] text-white">Sort: Highest Priority</option>
+            </select>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="py-1 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-white/10 text-slate-200 flex items-center gap-1 transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" /> Reset
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {filteredComplaints.length === 0 ? (
+        <div className="p-10 rounded-2xl glass-dark text-center space-y-2">
+          <p className="text-slate-200 font-semibold">No complaints match your filters</p>
+          <p className="text-xs text-slate-400">Try clearing the search query or selecting a different status, priority, or department.</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {complaints.map(c => (
+        {filteredComplaints.map(c => (
           <div 
             key={c.id} 
             onClick={() => setSelectedComplaint(c)}
@@ -421,6 +550,7 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
           </div>
         ))}
       </div>
+      )}
 
       {selectedComplaint && (
         <ComplaintDetailModal 

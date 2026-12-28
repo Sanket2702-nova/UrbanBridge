@@ -40,6 +40,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Departments
     Route::get('/departments', [DepartmentController::class, 'index']);
+    Route::post('/departments', [DepartmentController::class, 'store'])->middleware('role:admin,superadmin');
+    Route::patch('/departments/{department}', [DepartmentController::class, 'update'])->middleware('role:admin,superadmin');
+    Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->middleware('role:admin,superadmin');
 
     // Emergencies (SOS)
     Route::get('/emergencies', [EmergencyController::class, 'index']);
