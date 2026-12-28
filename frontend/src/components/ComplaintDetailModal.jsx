@@ -14,6 +14,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
   const [showAssign, setShowAssign] = useState(false);
   const [aiRecommendation, setAiRecommendation] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [assigning, setAssigning] = useState(false);
 
   useEffect(() => {
     if (user.role !== 'admin' || complaint.status === 'resolved' || !token) return;
@@ -63,11 +64,21 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
   const [compImage, setCompImage] = useState('');
   const [showResolve, setShowResolve] = useState(false);
 
-  const handleAssignSubmit = (e) => {
+  const handleInstantDispatch = async () => {
+    if (aiLoading || assigning || !selectedDept) return;
+    setAssigning(true);
+    try {
+      await assignComplaint(complaint.id, selectedDept, officerName, priority);
+      setShowAssign(false);
+      onClose();
+    } finally {
+      setAssigning(false);
+    }
+  };
+
+  const handleAssignSubmit = async (e) => {
     e.preventDefault();
-    assignComplaint(complaint.id, selectedDept, officerName, priority);
-    setShowAssign(false);
-    onClose();
+    await handleInstantDispatch();
   };
 
   const handleResolveSubmit = (e) => {
@@ -203,29 +214,44 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
             <div className="pt-4 border-t border-white/5 flex flex-col gap-2">
               {user.role === 'admin' && complaint.status !== 'resolved' && (
                 <>
-                  <button 
-                    onClick={() => setShowAssign(!showAssign)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-orange-600/80 hover:bg-orange-600 border border-orange-500/30 hover:scale-[1.01] transition-all font-semibold text-white text-sm shadow-md"
+                  {aiLoading && (
+                    <div className="p-2 rounded-lg bg-orange-500/10 border border-orange-500/20 text-[11px] text-orange-300 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 animate-pulse shrink-0" />
+                      Running AI triage to select department &amp; priority...
+                    </div>
+                  )}
+                  {!aiLoading && aiRecommendation && (
+                    <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-300 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        AI ready: <strong className="text-white">{aiRecommendation.deptLabel}</strong> &bull; Priority <strong className="text-white capitalize">{aiRecommendation.priority}</strong> ({aiRecommendation.confidence}%)
+                      </span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={aiLoading || assigning || !selectedDept}
+                    onClick={handleInstantDispatch}
+                    className="w-full py-2.5 px-4 rounded-xl bg-orange-600/80 hover:bg-orange-600 disabled:opacity-60 border border-orange-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60 hover:scale-[1.01] transition-all font-semibold text-white text-sm shadow-md"
                   >
-                    Assign Department / Dispatch Officer
+                    {assigning
+                      ? 'Dispatching...'
+                      : aiLoading
+                      ? 'Analyzing with AI...'
+                      : 'Assign Department / Dispatch Officer'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAssign(!showAssign)}
+                    className="self-center text-[11px] text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors focus:outline-none"
+                  >
+                    {showAssign ? 'Hide manual override' : 'Override department / officer manually'}
                   </button>
 
                   {showAssign && (
-                    <form onSubmit={handleAssignSubmit} className="p-4 rounded-xl bg-[#141C19]/50 border border-white/5 mt-2 space-y-3 text-sm shadow-inner">
-                      {aiLoading && (
-                        <div className="p-2 rounded-lg bg-orange-500/10 border border-orange-500/20 text-[11px] text-orange-300 flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 animate-pulse shrink-0" />
-                          Running AI triage to recommend department &amp; priority...
-                        </div>
-                      )}
-                      {!aiLoading && aiRecommendation && (
-                        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-300 flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            AI auto-selected <strong className="text-white">{aiRecommendation.deptLabel}</strong> &bull; Priority <strong className="text-white capitalize">{aiRecommendation.priority}</strong> ({aiRecommendation.confidence}%)
-                          </span>
-                        </div>
-                      )}
+                    <form onSubmit={handleAssignSubmit} className="p-4 rounded-xl bg-[#141C19]/50 border border-white/5 mt-1 space-y-3 text-sm shadow-inner">
                       <div>
                         <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Target Department</label>
                         <select 
