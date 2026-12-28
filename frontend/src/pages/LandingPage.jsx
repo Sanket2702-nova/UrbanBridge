@@ -7,7 +7,7 @@ export default function LandingPage({ onEnter }) {
     <div className="flex-1 flex flex-col justify-center items-center px-6 py-12 max-w-5xl mx-auto text-center gap-8 relative z-10">
       <div className="space-y-4">
         <div className="inline-flex items-center gap-2 py-1 px-4 rounded-full bg-orange-500/15 backdrop-blur-sm border border-orange-500/30 text-orange-450 text-sm font-semibold animate-pulse">
-          <Sparkles className="w-4 h-4" /> Final Year Academic Project Submission
+          <Sparkles className="w-4 h-4" /> Academic Project Submission
         </div>
         <h1 className="text-5xl md:text-6xl font-display font-extrabold tracking-tight text-white leading-tight">
           AI-Powered <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-500 bg-clip-text text-transparent">Urban Management</span> System
