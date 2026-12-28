@@ -282,10 +282,12 @@ export default function App() {
 
   if (!canAccessCurrentPortal) {
     return (
-      <div className="min-h-screen bg-[#141C19] bg-grid text-slate-100 flex flex-col justify-between relative overflow-hidden z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-gradient-to-br from-orange-500/45 to-transparent blur-[70px] pointer-events-none z-0 animate-liquid" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-gradient-to-tr from-emerald-600/35 to-transparent blur-[70px] pointer-events-none z-0 animate-liquid-slow" />
-        <div className="absolute top-[20%] right-[10%] w-[40%] h-[40%] bg-amber-400/30 blur-[60px] pointer-events-none z-0 animate-liquid-fast" />
+      <div className="min-h-screen bg-[#141C19] bg-grid text-slate-100 flex flex-col justify-between relative overflow-x-hidden z-0">
+        <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+          <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-gradient-to-br from-orange-500/45 to-transparent blur-[70px] animate-liquid" />
+          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-gradient-to-tr from-emerald-600/35 to-transparent blur-[70px] animate-liquid-slow" />
+          <div className="absolute top-[20%] right-[10%] w-[40%] h-[40%] bg-amber-400/30 blur-[60px] animate-liquid-fast" />
+        </div>
 
         <div className="relative z-10 flex-1 flex flex-col justify-center items-center">
           {portalRole === 'citizen' && authMode === 'landing' ? (
@@ -321,14 +323,14 @@ export default function App() {
         handleLogout={handleLogout}
       />
 
-      <main className="flex-1 flex flex-col overflow-hidden bg-transparent relative z-10">
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-transparent relative z-10">
         <Header
           activeTab={activeTab}
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
         />
 
-        <div className={`flex-1 p-6 ${activeTab === 'ai-chatbot' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto space-y-6'}`}>
+        <div className={`flex-1 min-h-0 p-6 ${activeTab === 'ai-chatbot' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto space-y-6'}`}>
           {apiError && (
             <div className="p-3 rounded-xl bg-red-500/20 border border-red-400/30 text-red-200 text-sm">
               API error: {apiError}
