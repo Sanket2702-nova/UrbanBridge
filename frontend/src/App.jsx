@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
+import AmbientBlobs from './components/AmbientBlobs';
 import AIChatbot from './components/AIChatbot';
 import SOSModule from './components/SOSModule';
 import MapModule from './components/MapModule';
@@ -283,11 +284,7 @@ export default function App() {
   if (!canAccessCurrentPortal) {
     return (
       <div className="min-h-screen bg-[#141C19] bg-grid text-slate-100 flex flex-col justify-between relative overflow-x-hidden z-0">
-        <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-          <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-gradient-to-br from-orange-500/45 to-transparent blur-[70px] animate-liquid" />
-          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-gradient-to-tr from-emerald-600/35 to-transparent blur-[70px] animate-liquid-slow" />
-          <div className="absolute top-[20%] right-[10%] w-[40%] h-[40%] bg-amber-400/30 blur-[60px] animate-liquid-fast" />
-        </div>
+        <AmbientBlobs />
 
         <div className="relative z-10 flex-1 flex flex-col justify-center items-center">
           {portalRole === 'citizen' && authMode === 'landing' ? (
@@ -311,9 +308,7 @@ export default function App() {
 
   return (
     <div className="relative flex h-screen bg-[#141C19] bg-grid text-slate-100 overflow-hidden font-sans z-0">
-      <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-gradient-to-br from-orange-500/45 to-transparent blur-[80px] pointer-events-none z-0 animate-liquid" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[45%] h-[45%] bg-gradient-to-tr from-emerald-600/35 to-transparent blur-[80px] pointer-events-none z-0 animate-liquid-slow" />
-      <div className="absolute top-[25%] right-[15%] w-[35%] h-[35%] bg-amber-400/30 blur-[70px] pointer-events-none z-0 animate-liquid-fast" />
+      <AmbientBlobs />
 
       <Sidebar
         user={user}
