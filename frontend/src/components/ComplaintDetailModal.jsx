@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2, Sparkles } from 'lucide-react';
+import { apiRequest } from '../api';
 
-export default function ComplaintDetailModal({ user, complaint, departments, assignComplaint, resolveComplaint, onClose }) {
+export default function ComplaintDetailModal({ user, token, complaint, departments, assignComplaint, resolveComplaint, onClose }) {
   const initialDept = (() => {
     const candidates = [complaint.departmentName, complaint.category];
     const match = candidates.find((name) => name && departments.some((d) => d.name === name));
@@ -11,6 +12,52 @@ export default function ComplaintDetailModal({ user, complaint, departments, ass
   const [officerName, setOfficerName] = useState(complaint.officerName || 'Ramesh Kumar');
   const [priority, setPriority] = useState(complaint.priority || 'medium');
   const [showAssign, setShowAssign] = useState(false);
+  const [aiRecommendation, setAiRecommendation] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  useEffect(() => {
+    if (user.role !== 'admin' || complaint.status === 'resolved' || !token) return;
+    let cancelled = false;
+
+    const runAiTriage = async () => {
+      setAiLoading(true);
+      try {
+        const text = `${complaint.title || ''} ${complaint.description || ''}`.trim();
+        if (!text) return;
+        const data = await apiRequest('/ai/triage', {
+          method: 'POST',
+          token,
+          body: { description: text },
+        });
+        if (cancelled) return;
+        const cls = data.classification;
+        if (!cls) return;
+
+        const suggestedKey = cls.department?.name || cls.category;
+        const matchedDept = departments.find((d) => d.name === suggestedKey);
+        if (matchedDept) {
+          setSelectedDept(matchedDept.name);
+        }
+        if (cls.priority) {
+          setPriority(cls.priority);
+        }
+        setAiRecommendation({
+          deptLabel: matchedDept?.label || suggestedKey,
+          priority: cls.priority || complaint.priority,
+          confidence: Math.round((cls.confidence || 0.9) * 100),
+        });
+      } catch {
+        // Leave default selection if AI triage fails
+      } finally {
+        if (!cancelled) setAiLoading(false);
+      }
+    };
+
+    runAiTriage();
+    return () => {
+      cancelled = true;
+    };
+  }, [user.role, token, complaint.id, complaint.title, complaint.description, complaint.status, complaint.priority, departments]);
 
   const [notes, setNotes] = useState('');
   const [compImage, setCompImage] = useState('');
@@ -165,6 +212,20 @@ export default function ComplaintDetailModal({ user, complaint, departments, ass
 
                   {showAssign && (
                     <form onSubmit={handleAssignSubmit} className="p-4 rounded-xl bg-[#141C19]/50 border border-white/5 mt-2 space-y-3 text-sm shadow-inner">
+                      {aiLoading && (
+                        <div className="p-2 rounded-lg bg-orange-500/10 border border-orange-500/20 text-[11px] text-orange-300 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 animate-pulse shrink-0" />
+                          Running AI triage to recommend department &amp; priority...
+                        </div>
+                      )}
+                      {!aiLoading && aiRecommendation && (
+                        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-300 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            AI auto-selected <strong className="text-white">{aiRecommendation.deptLabel}</strong> &bull; Priority <strong className="text-white capitalize">{aiRecommendation.priority}</strong> ({aiRecommendation.confidence}%)
+                          </span>
+                        </div>
+                      )}
                       <div>
                         <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Target Department</label>
                         <select 

@@ -556,6 +556,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
       {selectedComplaint && (
         <ComplaintDetailModal 
           user={user} 
+          token={token}
           complaint={selectedComplaint} 
           departments={departments}
           assignComplaint={assignComplaint}
