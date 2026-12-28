@@ -24,8 +24,6 @@ if [ -z "$APP_KEY" ]; then
 fi
 
 # Run migrations and seed idempotently
-if [ "$DB_CONNECTION" = "sqlite" ]; then
-    php /app/artisan migrate --force --seed --no-interaction || true
-fi
+php /app/artisan migrate --force --seed --no-interaction || true
 
 exec frankenphp run --config /etc/caddy/Caddyfile
