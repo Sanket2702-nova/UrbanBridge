@@ -246,6 +246,10 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
                     <option value="toilet" className="bg-[#141C19] text-white">Public Toilet Maintenance</option>
                     <option value="sewage" className="bg-[#141C19] text-white">Sewage Blockage</option>
                     <option value="pollution" className="bg-[#141C19] text-white">Industrial Pollution</option>
+                    <option value="parks" className="bg-[#141C19] text-white">Parks &amp; Horticulture</option>
+                    <option value="electricity" className="bg-[#141C19] text-white">Power &amp; Electricity</option>
+                    <option value="emergency" className="bg-[#141C19] text-white">Fire &amp; Disaster Response</option>
+                    <option value="animal" className="bg-[#141C19] text-white">Animal Control &amp; Welfare</option>
                   </select>
                 </div>
 

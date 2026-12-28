@@ -17,6 +17,14 @@ const DEPT_LABELS = {
   traffic: 'Traffic & Parking',
   water: 'Water Leakage / Sewage',
   light: 'Street Lighting',
+  parking: 'Parking & Enforcement',
+  toilet: 'Public Toilets & Hygiene',
+  sewage: 'Sewage & Drainage',
+  pollution: 'Environment & Pollution',
+  parks: 'Parks & Horticulture',
+  electricity: 'Power & Electricity',
+  emergency: 'Fire & Disaster Response',
+  animal: 'Animal Control & Welfare',
 };
 
 function normalizeComplaint(c) {

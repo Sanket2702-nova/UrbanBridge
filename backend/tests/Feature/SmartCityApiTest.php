@@ -135,7 +135,7 @@ class SmartCityApiTest extends TestCase
         $this->withToken($token)
             ->getJson('/api/departments')
             ->assertOk()
-            ->assertJsonCount(5, 'departments');
+            ->assertJsonCount(13, 'departments');
 
         $this->withToken($token)
             ->postJson('/api/emergencies', [

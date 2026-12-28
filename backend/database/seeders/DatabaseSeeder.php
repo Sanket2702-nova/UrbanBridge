@@ -17,6 +17,14 @@ class DatabaseSeeder extends Seeder
             ['name' => 'traffic', 'head_email' => 'traffic.head@smartcity.gov', 'phone' => '+919999988883'],
             ['name' => 'water', 'head_email' => 'water.head@smartcity.gov', 'phone' => '+919999988884'],
             ['name' => 'light', 'head_email' => 'lights.head@smartcity.gov', 'phone' => '+919999988885'],
+            ['name' => 'parking', 'head_email' => 'parking.head@smartcity.gov', 'phone' => '+919999988886'],
+            ['name' => 'toilet', 'head_email' => 'hygiene.head@smartcity.gov', 'phone' => '+919999988887'],
+            ['name' => 'sewage', 'head_email' => 'sewage.head@smartcity.gov', 'phone' => '+919999988888'],
+            ['name' => 'pollution', 'head_email' => 'environment.head@smartcity.gov', 'phone' => '+919999988889'],
+            ['name' => 'parks', 'head_email' => 'parks.head@smartcity.gov', 'phone' => '+919999988890'],
+            ['name' => 'electricity', 'head_email' => 'electricity.head@smartcity.gov', 'phone' => '+919999988891'],
+            ['name' => 'emergency', 'head_email' => 'disaster.head@smartcity.gov', 'phone' => '+919999988892'],
+            ['name' => 'animal', 'head_email' => 'animalcontrol.head@smartcity.gov', 'phone' => '+919999988893'],
         ];
 
         foreach ($departments as $dept) {
