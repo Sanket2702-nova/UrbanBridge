@@ -1,15 +1,19 @@
 import React from 'react';
-import { Building2, TrendingUp, FileText, MessageSquare, ShieldAlert, MapPin, LogOut } from 'lucide-react';
+import { TrendingUp, FileText, MessageSquare, ShieldAlert, MapPin, LogOut } from 'lucide-react';
 
 export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, handleLogout }) {
   return (
     <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-slate-900/35 backdrop-blur-xl border-r border-white/5 flex flex-col justify-between transform transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0 shadow-2xl`}>
       <div>
         <div className="h-16 flex items-center px-6 gap-3 border-b border-white/5 bg-transparent">
-          <Building2 className="w-8 h-8 text-orange-500" />
+          <img
+            src="/icons/logo.png"
+            alt="UrbanBridge Logo"
+            className="w-9 h-9 rounded-xl object-contain shrink-0"
+          />
           <div>
-            <h1 className="font-display font-semibold text-lg tracking-wide text-white leading-tight">Smart City</h1>
-            <span className="text-xs font-medium text-emerald-450 uppercase tracking-widest">Dashboard AI</span>
+            <h1 className="font-display font-semibold text-lg tracking-wide text-white leading-tight">UrbanBridge</h1>
+            <span className="text-xs font-medium text-emerald-450 uppercase tracking-widest">Urban Ops AI</span>
           </div>
         </div>
 

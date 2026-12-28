@@ -301,7 +301,7 @@ export default function App() {
           )}
         </div>
         <footer className="relative z-10 py-6 border-t border-slate-800/10 text-center text-sm text-slate-500 bg-white/20 backdrop-blur-md">
-          <p>© 2026 Smart City Governance. Designed as M.Sc. IT Capstone Project by Sanket Gala.</p>
+          <p>© 2026 UrbanBridge. Designed as IM.Sc. IT Capstone Project by Sanket Gala.</p>
         </footer>
       </div>
     );

@@ -37,7 +37,12 @@ export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLog
           </button>
         )}
 
-        <div className="text-center space-y-1">
+        <div className="text-center space-y-2">
+          <img
+            src="/icons/logo.png"
+            alt="UrbanBridge Logo"
+            className="w-14 h-14 mx-auto rounded-2xl object-contain shadow-lg"
+          />
           <h2 className="text-3xl font-display font-bold text-white capitalize">
             {isAdminPortal ? 'Admin Portal' : isOfficerPortal ? 'Officer Portal' : `${mode} Profile`}
           </h2>
@@ -46,7 +51,7 @@ export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLog
               ? 'Restricted Administrator Access Point'
               : isOfficerPortal
               ? 'Restricted Department Officer Access Point'
-              : 'Smart City Governance Access Point'}
+              : 'UrbanBridge Governance Access Point'}
           </p>
         </div>
 

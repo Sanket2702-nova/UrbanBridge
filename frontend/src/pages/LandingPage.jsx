@@ -6,14 +6,19 @@ export default function LandingPage({ onEnter }) {
   return (
     <div className="flex-1 flex flex-col justify-center items-center px-6 py-12 max-w-5xl mx-auto text-center gap-8 relative z-10">
       <div className="space-y-4">
+        <img
+          src="/icons/logo.png"
+          alt="UrbanBridge Logo"
+          className="w-20 h-20 mx-auto rounded-2xl object-contain shadow-xl"
+        />
         <div className="inline-flex items-center gap-2 py-1 px-4 rounded-full bg-orange-500/15 backdrop-blur-sm border border-orange-500/30 text-orange-450 text-sm font-semibold animate-pulse">
           <Sparkles className="w-4 h-4" /> Academic Project Submission
         </div>
         <h1 className="text-5xl md:text-6xl font-display font-extrabold tracking-tight text-white leading-tight">
-          AI-Powered <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-500 bg-clip-text text-transparent">Urban Management</span> System
+          <span className="text-white">UrbanBridge:</span> AI-Powered <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-500 bg-clip-text text-transparent">Urban Management</span>
         </h1>
         <p className="text-lg md:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed">
-          Smart City Dashboard bridges citizens and municipal cells. Integrates predictive category routing, interactive charts analytics, spatial issue grids, and SOS services.
+          UrbanBridge connects citizens and municipal departments with predictive category routing, interactive analytics, spatial issue grids, and SOS services.
         </p>
       </div>
 
