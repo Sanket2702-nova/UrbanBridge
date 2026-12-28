@@ -217,9 +217,24 @@ export default function App() {
   }, [portalRole]);
 
   useEffect(() => {
-    if (token) {
-      loadData(token);
-    }
+    if (!token) return;
+    loadData(token);
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadData(token);
+      }
+    };
+
+    const interval = setInterval(refreshIfVisible, 15000);
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
   }, [token, loadData]);
 
   const completeAuth = (data) => {
