@@ -60,6 +60,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
   const fileInputRef = useRef(null);
 
   const [aiSuggestion, setAiSuggestion] = useState(null);
+  const [aiAutoLocked, setAiAutoLocked] = useState({ category: false, priority: false });
   const typingTimer = useRef(null);
 
   const handlePhotoUpload = (e) => {
@@ -124,12 +125,9 @@ export default function ComplaintsModule({ user, token, complaints, departments,
     reader.readAsDataURL(file);
   };
 
-  const handleDescChange = (e) => {
-    const text = e.target.value;
-    setDescription(text);
-
+  const runAiTriage = (nextTitle, nextDesc) => {
     clearTimeout(typingTimer.current);
-    const combined = `${title} ${text}`.trim();
+    const combined = `${nextTitle} ${nextDesc}`.trim();
     if (combined.length > 5 && token) {
       typingTimer.current = setTimeout(async () => {
         try {
@@ -139,21 +137,41 @@ export default function ComplaintsModule({ user, token, complaints, departments,
             body: { description: combined },
           });
           const cls = data.classification;
-          if (cls?.category) {
+          if (cls?.category && cls.category !== 'others') {
+            if (!aiAutoLocked.category) {
+              setCategory(cls.category);
+            }
+            if (!aiAutoLocked.priority && cls.priority) {
+              setPriority(cls.priority);
+            }
             setAiSuggestion({
               category: cls.category,
               priority: cls.priority || 'medium',
               confidence: Math.round((cls.confidence || 0.9) * 100),
               departmentName: cls.department?.name || null,
             });
+          } else {
+            setAiSuggestion(null);
           }
         } catch {
           setAiSuggestion(null);
         }
-      }, 600);
+      }, 450);
     } else {
       setAiSuggestion(null);
     }
+  };
+
+  const handleTitleChange = (e) => {
+    const nextTitle = e.target.value;
+    setTitle(nextTitle);
+    runAiTriage(nextTitle, description);
+  };
+
+  const handleDescChange = (e) => {
+    const text = e.target.value;
+    setDescription(text);
+    runAiTriage(title, text);
   };
 
   const applyAISuggestion = () => {
@@ -178,6 +196,8 @@ export default function ComplaintsModule({ user, token, complaints, departments,
     setDescription('');
     setAddress('');
     setImageUrl('');
+    setAiSuggestion(null);
+    setAiAutoLocked({ category: false, priority: false });
     setShowAddForm(false);
   };
 
@@ -276,7 +296,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
               <div>
                 <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Grievance Title</label>
                 <input 
-                  type="text" required value={title} onChange={e => setTitle(e.target.value)}
+                  type="text" required value={title} onChange={handleTitleChange}
                   placeholder="e.g. Broken water pipeline leaking on street corner"
                   className="w-full py-2.5 px-4 rounded-xl glass-input text-sm"
                 />
@@ -293,17 +313,22 @@ export default function ComplaintsModule({ user, token, complaints, departments,
               </div>
 
               {aiSuggestion && (
-                <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-900/30 flex items-center justify-between text-sm text-emerald-450 shadow-sm">
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/30 flex items-center justify-between gap-2 text-xs text-emerald-300 shadow-sm">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-450 animate-spin" />
-                    <span>AI auto-classification: Category <strong className="capitalize">"{aiSuggestion.category}"</strong> &bull; Priority <strong className="capitalize">"{aiSuggestion.priority}"</strong></span>
+                    <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>
+                      AI auto-selected: <strong className="text-white capitalize">{aiSuggestion.category}</strong> &bull; Priority <strong className="text-white capitalize">{aiSuggestion.priority}</strong> ({aiSuggestion.confidence}%)
+                    </span>
                   </div>
-                  <button 
-                    type="button" 
-                    onClick={applyAISuggestion}
-                    className="py-1 px-3 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiAutoLocked({ category: false, priority: false });
+                      applyAISuggestion();
+                    }}
+                    className="shrink-0 py-1 px-2.5 bg-emerald-600/80 hover:bg-emerald-600 text-white rounded-lg text-[11px] font-semibold"
                   >
-                    Apply Suggestion
+                    Re-apply
                   </button>
                 </div>
               )}
@@ -312,7 +337,11 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                 <div>
                   <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Category</label>
                   <select 
-                    value={category} onChange={e => setCategory(e.target.value)}
+                    value={category}
+                    onChange={e => {
+                      setCategory(e.target.value);
+                      setAiAutoLocked((prev) => ({ ...prev, category: true }));
+                    }}
                     className="w-full py-2.5 px-4 rounded-xl glass-input text-sm capitalize"
                   >
                     <option value="garbage" className="bg-[#141C19] text-white">Garbage / Waste Disposal</option>
@@ -334,7 +363,11 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                 <div>
                   <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Urgency Priority</label>
                   <select 
-                    value={priority} onChange={e => setPriority(e.target.value)}
+                    value={priority}
+                    onChange={e => {
+                      setPriority(e.target.value);
+                      setAiAutoLocked((prev) => ({ ...prev, priority: true }));
+                    }}
                     className="w-full py-2.5 px-4 rounded-xl glass-input text-sm capitalize"
                   >
                     <option value="low" className="bg-[#141C19] text-white">Low (Standard SLA)</option>
