@@ -23,7 +23,9 @@ export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, 
           </div>
           <div className="overflow-hidden">
             <h2 className="font-semibold text-sm text-slate-200 truncate">{user.name}</h2>
-            <span className="text-xs text-slate-400 capitalize">{user.role} Portal</span>
+            <span className="text-xs text-slate-400 capitalize block truncate">
+              {user.role} Portal{user.area ? ` • ${user.area}` : ''}
+            </span>
           </div>
         </div>
 

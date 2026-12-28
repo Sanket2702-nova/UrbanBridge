@@ -24,12 +24,19 @@ class ComplaintController extends Controller
 
         if ($user->role === 'citizen') {
             $query->where('citizen_id', $user->id);
+        } elseif ($user->role === 'admin' && ! empty($user->area)) {
+            $areaPattern = '%' . strtolower(trim($user->area)) . '%';
+            $query->whereRaw('LOWER(location_address) LIKE ?', [$areaPattern]);
         } elseif ($user->role === 'officer') {
             $query->where(function ($q) use ($user) {
                 $q->where('officer_id', $user->id)
-                    ->orWhere(function ($unassigned) {
+                    ->orWhere(function ($unassigned) use ($user) {
                         $unassigned->whereNull('officer_id')
                             ->whereIn('status', ['assigned', 'in-progress']);
+                        if (! empty($user->area)) {
+                            $areaPattern = '%' . strtolower(trim($user->area)) . '%';
+                            $unassigned->whereRaw('LOWER(location_address) LIKE ?', [$areaPattern]);
+                        }
                     });
             });
         }
