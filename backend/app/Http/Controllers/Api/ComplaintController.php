@@ -25,7 +25,13 @@ class ComplaintController extends Controller
         if ($user->role === 'citizen') {
             $query->where('citizen_id', $user->id);
         } elseif ($user->role === 'officer') {
-            $query->where('officer_id', $user->id);
+            $query->where(function ($q) use ($user) {
+                $q->where('officer_id', $user->id)
+                    ->orWhere(function ($unassigned) {
+                        $unassigned->whereNull('officer_id')
+                            ->whereIn('status', ['assigned', 'in-progress']);
+                    });
+            });
         }
 
         if ($request->filled('status')) {
@@ -228,6 +234,7 @@ class ComplaintController extends Controller
         $validated = $request->validate([
             'departmentId' => ['nullable', 'integer', 'exists:departments,id'],
             'officerId' => ['nullable', 'integer', 'exists:users,id'],
+            'officerName' => ['nullable', 'string', 'max:255'],
             'priority' => ['nullable', 'string', 'in:critical,high,medium,low'],
         ]);
 
@@ -236,6 +243,19 @@ class ComplaintController extends Controller
         }
         if (array_key_exists('officerId', $validated) && $validated['officerId'] !== null) {
             $complaint->officer_id = $validated['officerId'];
+        } elseif (! empty($validated['officerName'])) {
+            $matchedOfficer = User::where('role', 'officer')
+                ->whereRaw('LOWER(name) = ?', [strtolower(trim($validated['officerName']))])
+                ->first();
+            if ($matchedOfficer) {
+                $complaint->officer_id = $matchedOfficer->id;
+            }
+        }
+        if (! $complaint->officer_id) {
+            $defaultOfficer = User::where('role', 'officer')->orderBy('id')->first();
+            if ($defaultOfficer) {
+                $complaint->officer_id = $defaultOfficer->id;
+            }
         }
         if (! empty($validated['priority'])) {
             $complaint->priority = $validated['priority'];

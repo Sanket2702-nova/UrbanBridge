@@ -326,10 +326,11 @@ export default function App() {
     }
   };
 
-  const assignComplaint = async (id, deptName, _officerName, priority) => {
+  const assignComplaint = async (id, deptName, officerName, priority) => {
     const dept = departments.find((d) => d.name === deptName);
     await updateComplaint(id, 'assign', {
       departmentId: dept ? dept.id : null,
+      officerName: officerName || undefined,
       priority: priority || undefined,
     });
   };
