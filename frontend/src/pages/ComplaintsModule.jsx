@@ -373,8 +373,12 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
                 />
                 
                 <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                  <span className={`py-0.5 px-2 rounded-lg text-[9px] font-bold uppercase tracking-widest text-white ${
-                    c.priority === 'critical' || c.priority === 'high' ? 'bg-red-600 shadow-md' : 'bg-white/60 backdrop-blur-sm border border-slate-800/10 text-slate-700'
+                  <span className={`py-0.5 px-2 rounded-lg text-[9px] font-bold uppercase tracking-widest shadow-md ${
+                    c.priority === 'critical' || c.priority === 'high'
+                      ? 'bg-red-600 text-white'
+                      : c.priority === 'medium'
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-slate-800/85 text-slate-100 backdrop-blur-sm border border-white/15'
                   }`}>
                     {c.priority}
                   </span>
