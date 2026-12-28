@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { UserPlus, Users, Trash2, ShieldCheck, Mail, Phone, MapPin, Pencil, Check, X } from 'lucide-react';
 import { apiRequest } from '../api';
+import AreaAutocomplete from '../components/AreaAutocomplete';
 
 const ROLE_BADGE = {
   superadmin: 'bg-purple-500/20 text-purple-300 border-purple-400/30',
@@ -8,21 +9,6 @@ const ROLE_BADGE = {
   officer: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
   citizen: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
 };
-
-const AREA_SUGGESTIONS = [
-  'Andheri West',
-  'Santacruz',
-  'Juhu',
-  'Bandra',
-  'Kurla',
-  'Dadar',
-  'Powai',
-  'Borivali',
-  'Malad',
-  'Ghatkopar',
-  'Nava-Vadaj',
-  'Navrangpura',
-];
 
 export default function UsersModule({ token, currentUser, onUnauthorized }) {
   const isSuperAdmin = currentUser?.role === 'superadmin';
@@ -150,12 +136,6 @@ export default function UsersModule({ token, currentUser, onUnauthorized }) {
 
   return (
     <div className="space-y-6">
-      <datalist id="urbanbridge-areas">
-        {AREA_SUGGESTIONS.map((item) => (
-          <option key={item} value={item} />
-        ))}
-      </datalist>
-
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h3 className="text-2xl font-display font-bold text-white flex items-center gap-2">
@@ -222,13 +202,10 @@ export default function UsersModule({ token, currentUser, onUnauthorized }) {
             placeholder="Phone (optional)"
             className="py-2.5 px-3 rounded-xl glass-input text-xs"
           />
-          <input
-            type="text"
-            list="urbanbridge-areas"
+          <AreaAutocomplete
             value={area}
-            onChange={(e) => setArea(e.target.value)}
-            placeholder="Area / Ward (e.g. Andheri West)"
-            className="py-2.5 px-3 rounded-xl glass-input text-xs"
+            onChange={setArea}
+            placeholder="Area / Ward (search any place in India...)"
           />
           <div className="flex gap-2">
             {isSuperAdmin && (
@@ -308,13 +285,12 @@ export default function UsersModule({ token, currentUser, onUnauthorized }) {
                       <td className="py-3 pr-4 text-xs">
                         {isEditing ? (
                           <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              list="urbanbridge-areas"
+                            <AreaAutocomplete
                               value={editArea}
-                              onChange={(e) => setEditArea(e.target.value)}
-                              placeholder="Assign area..."
-                              className="py-1 px-2 rounded-lg glass-input text-xs w-36"
+                              onChange={setEditArea}
+                              placeholder="Search India..."
+                              className="py-1 px-2 rounded-lg glass-input text-xs w-44"
+                              dropdownClassName="w-60"
                             />
                             <button
                               type="button"
