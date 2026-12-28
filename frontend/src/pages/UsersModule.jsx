@@ -164,7 +164,7 @@ export default function UsersModule({ token, currentUser, onUnauthorized }) {
         </div>
       )}
 
-      <form onSubmit={handleCreate} className="p-5 rounded-2xl glass-dark space-y-4">
+      <form onSubmit={handleCreate} className="relative z-20 p-5 rounded-2xl glass-dark space-y-4">
         <h4 className="font-display font-semibold text-white text-sm uppercase tracking-wider flex items-center gap-2">
           <UserPlus className="w-4 h-4 text-orange-400" />
           {isSuperAdmin ? 'Create Admin / Officer Account' : 'Create Officer Account'}
@@ -230,7 +230,7 @@ export default function UsersModule({ token, currentUser, onUnauthorized }) {
         </div>
       </form>
 
-      <div className="p-5 rounded-2xl glass-dark space-y-4">
+      <div className="relative z-10 p-5 rounded-2xl glass-dark space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display font-semibold text-white text-base flex items-center gap-2">
             <Users className="w-4 h-4 text-orange-400" /> Directory
