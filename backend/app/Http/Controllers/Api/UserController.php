@@ -9,9 +9,24 @@ use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $users = User::orderByRaw("CASE role WHEN 'superadmin' THEN 1 WHEN 'admin' THEN 2 WHEN 'officer' THEN 3 ELSE 4 END")
+        $actor = $request->user();
+        $query = User::query();
+
+        if ($actor->role === 'admin') {
+            $query->where('role', 'officer');
+            if ($actor->area) {
+                $query->where(function ($q) use ($actor) {
+                    $q->where('area', $actor->area)
+                        ->orWhereNull('area')
+                        ->orWhere('area', '');
+                });
+            }
+        }
+
+        $users = $query
+            ->orderByRaw("CASE role WHEN 'superadmin' THEN 1 WHEN 'admin' THEN 2 WHEN 'officer' THEN 3 ELSE 4 END")
             ->orderBy('name')
             ->get()
             ->map(fn (User $u) => $this->formatUser($u));
@@ -24,13 +39,22 @@ class UserController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $actor = $request->user();
+        $allowedRoles = $actor->role === 'superadmin' ? 'in:admin,officer' : 'in:officer';
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
-            'role' => ['required', 'string', 'in:admin,officer'],
+            'role' => ['required', 'string', $allowedRoles],
             'phone' => ['nullable', 'string', 'max:30'],
+            'area' => ['nullable', 'string', 'max:120'],
         ]);
+
+        $area = trim((string) ($validated['area'] ?? ''));
+        if ($area === '' && $actor->role === 'admin' && $actor->area) {
+            $area = $actor->area;
+        }
 
         $user = User::create([
             'name' => trim($validated['name']),
@@ -38,6 +62,7 @@ class UserController extends Controller
             'password' => $validated['password'],
             'role' => $validated['role'],
             'phone' => trim($validated['phone'] ?? ''),
+            'area' => $area !== '' ? $area : null,
         ]);
 
         return response()->json([
@@ -46,9 +71,53 @@ class UserController extends Controller
         ], 201);
     }
 
+    public function update(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+
+        if ($actor->role === 'admin' && $user->role !== 'officer') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Admins can only update officer accounts.',
+            ], 403);
+        }
+
+        if ($user->role === 'superadmin' && $actor->id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Super admin accounts cannot be modified here.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'area' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        if (array_key_exists('name', $validated)) {
+            $user->name = trim($validated['name']);
+        }
+        if (array_key_exists('phone', $validated)) {
+            $user->phone = trim((string) ($validated['phone'] ?? ''));
+        }
+        if (array_key_exists('area', $validated)) {
+            $area = trim((string) ($validated['area'] ?? ''));
+            $user->area = $area !== '' ? $area : null;
+        }
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'user' => $this->formatUser($user),
+        ]);
+    }
+
     public function destroy(Request $request, User $user): JsonResponse
     {
-        if ($user->id === $request->user()->id) {
+        $actor = $request->user();
+
+        if ($user->id === $actor->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'You cannot delete your own account.',
@@ -60,6 +129,13 @@ class UserController extends Controller
                 'success' => false,
                 'message' => 'Super admin accounts cannot be deleted here.',
             ], 422);
+        }
+
+        if ($actor->role === 'admin' && $user->role !== 'officer') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Admins can only delete officer accounts.',
+            ], 403);
         }
 
         $user->tokens()->delete();
@@ -79,6 +155,7 @@ class UserController extends Controller
             'email' => $u->email,
             'role' => $u->role,
             'phone' => $u->phone ?? '',
+            'area' => $u->area ?? '',
             'createdAt' => $u->created_at?->toIso8601String(),
         ];
     }

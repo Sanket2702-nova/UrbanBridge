@@ -513,7 +513,7 @@ export default function App() {
               onDeleteDepartment={deleteDepartment}
             />
           )}
-          {activeTab === 'users' && user.role === 'superadmin' && (
+          {activeTab === 'users' && (user.role === 'admin' || user.role === 'superadmin') && (
             <UsersModule
               token={token}
               currentUser={user}

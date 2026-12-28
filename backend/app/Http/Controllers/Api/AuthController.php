@@ -38,6 +38,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'phone' => $user->phone,
+                'area' => $user->area ?? '',
             ],
         ], 201);
     }
@@ -69,6 +70,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'phone' => $user->phone,
+                'area' => $user->area ?? '',
             ],
         ]);
     }

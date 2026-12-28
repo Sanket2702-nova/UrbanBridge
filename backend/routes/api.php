@@ -41,10 +41,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/complaints/{complaint}/assign', [ComplaintController::class, 'assign'])->middleware('role:admin,superadmin');
     Route::delete('/complaints/{complaint}', [ComplaintController::class, 'destroy'])->middleware('role:admin,superadmin');
 
-    // Super Admin user management
-    Route::get('/users', [UserController::class, 'index'])->middleware('role:superadmin');
-    Route::post('/users', [UserController::class, 'store'])->middleware('role:superadmin');
-    Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('role:superadmin');
+    // Super Admin & Admin user/area management
+    Route::get('/users', [UserController::class, 'index'])->middleware('role:admin,superadmin');
+    Route::post('/users', [UserController::class, 'store'])->middleware('role:admin,superadmin');
+    Route::patch('/users/{user}', [UserController::class, 'update'])->middleware('role:admin,superadmin');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('role:admin,superadmin');
 
     // Departments
     Route::get('/departments', [DepartmentController::class, 'index']);
