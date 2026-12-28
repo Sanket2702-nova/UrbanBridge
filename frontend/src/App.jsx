@@ -325,6 +325,19 @@ export default function App() {
     });
   };
 
+  const upvoteComplaint = async (id) => {
+    try {
+      const data = await apiRequest(`/complaints/${id}/upvote`, {
+        method: 'POST',
+        token,
+      });
+      const updated = normalizeComplaint(data.complaint);
+      setComplaints((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
   const formatDepartment = (d) => ({
     ...d,
     label: DEPT_LABELS[d.name] || d.name,
@@ -429,6 +442,7 @@ export default function App() {
               addComplaint={addComplaint}
               assignComplaint={assignComplaint}
               resolveComplaint={resolveComplaint}
+              upvoteComplaint={upvoteComplaint}
             />
           )}
           {activeTab === 'ai-chatbot' && (

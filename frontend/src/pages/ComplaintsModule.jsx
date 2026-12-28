@@ -1,14 +1,16 @@
-import React, { useState, useRef, useMemo } from 'react';
-import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar, Search, RotateCcw } from 'lucide-react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar, Search, RotateCcw, ThumbsUp, Clock, AlertTriangle } from 'lucide-react';
 import ComplaintDetailModal from '../components/ComplaintDetailModal';
 import LocationPicker from '../components/LocationPicker';
 import { apiRequest } from '../api';
+import { getSlaInfo } from '../utils/sla';
 
 const PRIORITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
 
-export default function ComplaintsModule({ user, token, complaints, departments, addComplaint, assignComplaint, resolveComplaint }) {
+export default function ComplaintsModule({ user, token, complaints, departments, addComplaint, assignComplaint, resolveComplaint, upvoteComplaint }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [nearbyDuplicates, setNearbyDuplicates] = useState([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -23,6 +25,34 @@ export default function ComplaintsModule({ user, token, complaints, departments,
   const [address, setAddress] = useState('');
   const [lat, setLat] = useState(19.076);
   const [lng, setLng] = useState(72.877);
+
+  useEffect(() => {
+    if (!showAddForm || !token || !lat || !lng) {
+      setNearbyDuplicates([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({
+          lat: String(lat),
+          lng: String(lng),
+          radiusKm: '1',
+          category,
+        });
+        const data = await apiRequest(`/complaints/nearby?${params.toString()}`, { token });
+        if (!cancelled) {
+          setNearbyDuplicates(data.complaints || []);
+        }
+      } catch {
+        if (!cancelled) setNearbyDuplicates([]);
+      }
+    }, 500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [showAddForm, token, lat, lng, category]);
   const [imageUrl, setImageUrl] = useState('');
   const [stampLocation, setStampLocation] = useState(true);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
@@ -326,6 +356,34 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                 }}
               />
 
+              {nearbyDuplicates.length > 0 && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    Possible duplicate issue(s) reported nearby
+                  </div>
+                  <div className="space-y-1.5">
+                    {nearbyDuplicates.slice(0, 3).map((dup) => (
+                      <div key={dup.id} className="flex items-center justify-between gap-2 text-xs bg-black/20 rounded-lg px-2.5 py-1.5">
+                        <div className="min-w-0">
+                          <p className="text-slate-100 font-semibold truncate">{dup.title}</p>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            {dup.distanceKm} km away &bull; {dup.status} &bull; {dup.upvotes || 0} upvotes
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => upvoteComplaint && upvoteComplaint(dup.id)}
+                          className="shrink-0 py-1 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 font-semibold flex items-center gap-1"
+                        >
+                          <ThumbsUp className="w-3 h-3" /> Upvote
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider">
@@ -517,6 +575,26 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                     {c.priority}
                   </span>
                 </div>
+
+                {(() => {
+                  const sla = getSlaInfo(c);
+                  return (
+                    <div className="absolute top-3 right-3">
+                      <span className={`py-0.5 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wider shadow-md flex items-center gap-1 backdrop-blur-sm border ${
+                        sla.isResolved
+                          ? sla.isOverdue
+                            ? 'bg-amber-950/90 text-amber-300 border-amber-500/30'
+                            : 'bg-emerald-950/90 text-emerald-300 border-emerald-500/30'
+                          : sla.isOverdue
+                          ? 'bg-red-700/95 text-white border-red-400/40 animate-pulse'
+                          : 'bg-slate-900/85 text-slate-200 border-white/15'
+                      }`}>
+                        {sla.isOverdue && !sla.isResolved ? <AlertTriangle className="w-2.5 h-2.5" /> : <Clock className="w-2.5 h-2.5" />}
+                        {sla.label}
+                      </span>
+                    </div>
+                  );
+                })()}
                 
                 <div className="absolute bottom-3 right-3">
                   <span className={`py-1 px-3 rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5 border capitalize backdrop-blur-sm ${
@@ -543,10 +621,28 @@ export default function ComplaintsModule({ user, token, complaints, departments,
 
             <div className="p-4 border-t border-white/10 bg-transparent flex justify-between items-center gap-2 text-xs text-slate-300">
               <span className="flex items-center gap-1 min-w-0 truncate"><MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />{c.location.address.split(',')[0]}</span>
-              <span className="flex items-center gap-1 shrink-0 text-slate-300">
-                <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                Registered: {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'N/A'}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (upvoteComplaint) upvoteComplaint(c.id);
+                  }}
+                  title={c.hasUpvoted ? 'Remove upvote' : 'Upvote this issue'}
+                  className={`py-0.5 px-2 rounded-md border flex items-center gap-1 text-[11px] font-semibold transition-colors ${
+                    c.hasUpvoted
+                      ? 'bg-orange-500/20 border-orange-400/40 text-orange-300'
+                      : 'bg-white/[0.04] hover:bg-white/10 border-white/10 text-slate-300'
+                  }`}
+                >
+                  <ThumbsUp className="w-3 h-3" />
+                  {c.upvotes || 0}
+                </button>
+                <span className="flex items-center gap-1 text-slate-300">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'N/A'}
+                </span>
+              </div>
             </div>
           </div>
         ))}

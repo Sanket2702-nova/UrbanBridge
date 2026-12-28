@@ -6,15 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Complaint;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\ComplaintNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ComplaintController extends Controller
 {
+    public function __construct(private readonly ComplaintNotificationService $notifications)
+    {
+    }
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $query = Complaint::with(['citizen', 'officer', 'department'])->latest();
+        $query = Complaint::with(['citizen', 'officer', 'department', 'upvoters'])->latest();
 
         if ($user->role === 'citizen') {
             $query->where('citizen_id', $user->id);
@@ -29,12 +35,94 @@ class ComplaintController extends Controller
             $query->where('category', $request->string('category'));
         }
 
-        $complaints = $query->get()->map(fn (Complaint $c) => $c->toApiArray());
+        $complaints = $query->get()->map(fn (Complaint $c) => $c->toApiArray($user->id));
 
         return response()->json([
             'success' => true,
             'complaints' => $complaints,
         ]);
+    }
+
+    public function nearby(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric'],
+            'lng' => ['required', 'numeric'],
+            'radiusKm' => ['nullable', 'numeric', 'min:0.1', 'max:25'],
+            'category' => ['nullable', 'string'],
+        ]);
+
+        $lat = (float) $validated['lat'];
+        $lng = (float) $validated['lng'];
+        $radiusKm = (float) ($validated['radiusKm'] ?? 1.0);
+        $userId = $request->user()->id;
+
+        $query = Complaint::with(['citizen', 'officer', 'department', 'upvoters'])
+            ->where('status', '!=', 'resolved');
+
+        if (! empty($validated['category'])) {
+            $query->where('category', $validated['category']);
+        }
+
+        $nearby = $query->get()
+            ->map(function (Complaint $c) use ($lat, $lng, $userId) {
+                $distance = $this->haversineKm($lat, $lng, (float) $c->location_latitude, (float) $c->location_longitude);
+                $payload = $c->toApiArray($userId);
+                $payload['distanceKm'] = round($distance, 2);
+                return $payload;
+            })
+            ->filter(fn (array $item) => $item['distanceKm'] <= $radiusKm)
+            ->sortBy('distanceKm')
+            ->take(5)
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'complaints' => $nearby,
+        ]);
+    }
+
+    public function upvote(Request $request, Complaint $complaint): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        DB::transaction(function () use ($complaint, $userId) {
+            $exists = $complaint->upvoters()->where('users.id', $userId)->exists();
+            if ($exists) {
+                $complaint->upvoters()->detach($userId);
+                $complaint->upvotes = max(0, ((int) $complaint->upvotes) - 1);
+            } else {
+                $complaint->upvoters()->attach($userId);
+                $complaint->upvotes = ((int) $complaint->upvotes) + 1;
+
+                if ($complaint->upvotes >= 10 && $complaint->priority !== 'critical') {
+                    $complaint->priority = 'critical';
+                } elseif ($complaint->upvotes >= 5 && in_array($complaint->priority, ['low', 'medium'], true)) {
+                    $complaint->priority = 'high';
+                } elseif ($complaint->upvotes >= 3 && $complaint->priority === 'low') {
+                    $complaint->priority = 'medium';
+                }
+            }
+            $complaint->save();
+        });
+
+        $complaint->load(['citizen', 'officer', 'department', 'upvoters']);
+
+        return response()->json([
+            'success' => true,
+            'complaint' => $complaint->toApiArray($userId),
+        ]);
+    }
+
+    private function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return 2 * $earthRadius * asin(min(1.0, sqrt($a)));
     }
 
     public function store(Request $request): JsonResponse
@@ -67,11 +155,12 @@ class ComplaintController extends Controller
             'department_id' => $dept?->id,
         ]);
 
-        $complaint->load(['citizen', 'officer', 'department']);
+        $complaint->load(['citizen', 'officer', 'department', 'upvoters']);
+        $this->notifications->notifyFiled($complaint);
 
         return response()->json([
             'success' => true,
-            'complaint' => $complaint->toApiArray(),
+            'complaint' => $complaint->toApiArray($request->user()->id),
         ], 201);
     }
 
@@ -122,11 +211,15 @@ class ComplaintController extends Controller
         }
 
         $complaint->save();
-        $complaint->load(['citizen', 'officer', 'department']);
+        $complaint->load(['citizen', 'officer', 'department', 'upvoters']);
+
+        if ($complaint->status === 'resolved') {
+            $this->notifications->notifyResolved($complaint);
+        }
 
         return response()->json([
             'success' => true,
-            'complaint' => $complaint->toApiArray(),
+            'complaint' => $complaint->toApiArray($user->id),
         ]);
     }
 
@@ -150,11 +243,12 @@ class ComplaintController extends Controller
 
         $complaint->status = 'assigned';
         $complaint->save();
-        $complaint->load(['citizen', 'officer', 'department']);
+        $complaint->load(['citizen', 'officer', 'department', 'upvoters']);
+        $this->notifications->notifyAssigned($complaint);
 
         return response()->json([
             'success' => true,
-            'complaint' => $complaint->toApiArray(),
+            'complaint' => $complaint->toApiArray($request->user()->id),
         ]);
     }
 

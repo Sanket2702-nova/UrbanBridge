@@ -10,7 +10,11 @@ import {
   BarChart3,
   PieChart as PieChartIcon,
   Flame,
+  AlertTriangle,
+  Printer,
+  Award,
 } from 'lucide-react';
+import { getSlaInfo } from '../utils/sla';
 import {
   BarChart,
   Bar,
@@ -207,14 +211,60 @@ export default function DashboardOverview({ user, complaints }) {
     };
   }, []);
 
+  const overdueComplaints = useMemo(
+    () => complaints.filter((c) => {
+      const sla = getSlaInfo(c);
+      return !sla.isResolved && sla.isOverdue;
+    }),
+    [complaints]
+  );
+
+  const departmentScoreboard = useMemo(() => {
+    const stats = new Map();
+    complaints.forEach((c) => {
+      const key = c.departmentName || c.category || 'others';
+      const entry = stats.get(key) || {
+        department: key,
+        total: 0,
+        resolved: 0,
+        overdue: 0,
+        slaMet: 0,
+      };
+      const sla = getSlaInfo(c);
+      entry.total += 1;
+      if (c.status === 'resolved') {
+        entry.resolved += 1;
+        if (!sla.isOverdue) entry.slaMet += 1;
+      } else if (sla.isOverdue) {
+        entry.overdue += 1;
+      }
+      stats.set(key, entry);
+    });
+    return Array.from(stats.values())
+      .map((row) => ({
+        ...row,
+        resolutionRate: row.total ? Math.round((row.resolved / row.total) * 100) : 0,
+        slaRate: row.resolved ? Math.round((row.slaMet / row.resolved) * 100) : 0,
+      }))
+      .sort((a, b) => b.total - a.total);
+  }, [complaints]);
+
   return (
-    <div className="space-y-6">      <div className="p-6 rounded-2xl glass-dark flex flex-col md:flex-row justify-between gap-4">
+    <div className="space-y-6">
+      <div className="p-6 rounded-2xl glass-dark flex flex-col md:flex-row justify-between gap-4">
         <div>
           <h3 className="text-2xl font-display font-bold text-white">Welcome back, {user.name}!</h3>
           <p className="text-slate-350 text-sm mt-1">Here is a summary of active city grievances and municipal maintenance records.</p>
         </div>
         
-        <div className="flex gap-4 items-center">
+        <div className="flex flex-wrap gap-3 items-center">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="no-print py-2 px-3.5 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-slate-100 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <Printer className="w-4 h-4 text-orange-400" /> Export PDF Report
+          </button>
           <div className="py-2 px-4 rounded-xl bg-white/[0.03] border border-white/5 text-slate-200 flex items-center gap-3 shadow-md">
             <CloudSun className="w-5 h-5 text-amber-500" />
             <div>
@@ -548,6 +598,74 @@ export default function DashboardOverview({ user, complaints }) {
             ))}
           </div>
         </div>
+      </div>
+
+      {overdueComplaints.length > 0 && (
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/30 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm text-red-200">
+            <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" />
+            <span>
+              <strong className="text-white">{overdueComplaints.length}</strong> unresolved complaint{overdueComplaints.length === 1 ? ' is' : 's are'} past SLA deadline and require urgent attention.
+            </span>
+          </div>
+          <span className="text-[11px] text-red-300 font-semibold uppercase tracking-wider">
+            SLA Alert Active
+          </span>
+        </div>
+      )}
+
+      <div className="p-6 rounded-2xl glass-dark">
+        <div className="flex justify-between items-center mb-4">
+          <h4 className="font-display font-semibold text-white text-lg flex items-center gap-2">
+            <Award className="w-5 h-5 text-orange-400" />
+            Department SLA Scoreboard
+          </h4>
+          <span className="text-xs text-slate-400 font-semibold">{departmentScoreboard.length} active departments</span>
+        </div>
+        {departmentScoreboard.length === 0 ? (
+          <p className="text-xs text-slate-400">No complaints recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-white/5 text-slate-400 font-semibold text-xs">
+                  <th className="pb-3">Department</th>
+                  <th className="pb-3">Total</th>
+                  <th className="pb-3">Resolved</th>
+                  <th className="pb-3">Overdue</th>
+                  <th className="pb-3">Resolution Rate</th>
+                  <th className="pb-3 text-right">SLA Compliance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {departmentScoreboard.map((row) => (
+                  <tr key={row.department} className="text-slate-300 hover:bg-white/5 transition-colors">
+                    <td className="py-3 pr-4 font-semibold text-white capitalize">{row.department}</td>
+                    <td className="py-3 tabular-nums">{row.total}</td>
+                    <td className="py-3 tabular-nums text-emerald-400">{row.resolved}</td>
+                    <td className="py-3 tabular-nums">
+                      <span className={row.overdue > 0 ? 'text-red-400 font-semibold' : 'text-slate-400'}>
+                        {row.overdue}
+                      </span>
+                    </td>
+                    <td className="py-3 tabular-nums">{row.resolutionRate}%</td>
+                    <td className="py-3 text-right tabular-nums">
+                      <span className={`py-0.5 px-2 rounded-full text-[11px] font-semibold border ${
+                        row.resolved === 0
+                          ? 'bg-white/[0.04] border-white/10 text-slate-400'
+                          : row.slaRate >= 80
+                          ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                          : 'bg-amber-500/15 border-amber-400/30 text-amber-300'
+                      }`}>
+                        {row.resolved === 0 ? 'N/A' : `${row.slaRate}%`}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="p-6 rounded-2xl glass-dark">

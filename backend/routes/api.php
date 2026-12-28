@@ -31,8 +31,10 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     // Complaints
     Route::get('/complaints/stats/kpis', [ComplaintController::class, 'kpis']);
+    Route::get('/complaints/nearby', [ComplaintController::class, 'nearby']);
     Route::get('/complaints', [ComplaintController::class, 'index']);
     Route::post('/complaints', [ComplaintController::class, 'store'])->middleware('role:citizen');
+    Route::post('/complaints/{complaint}/upvote', [ComplaintController::class, 'upvote']);
     Route::get('/complaints/{complaint}', [ComplaintController::class, 'show']);
     Route::patch('/complaints/{complaint}/status', [ComplaintController::class, 'updateStatus'])->middleware('role:officer,admin,superadmin');
     Route::patch('/complaints/{complaint}/assign', [ComplaintController::class, 'assign'])->middleware('role:admin,superadmin');

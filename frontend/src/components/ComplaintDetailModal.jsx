@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2, Sparkles } from 'lucide-react';
+import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2, Sparkles, AlertTriangle } from 'lucide-react';
 import { apiRequest } from '../api';
+import { getSlaInfo } from '../utils/sla';
 
 export default function ComplaintDetailModal({ user, token, complaint, departments, assignComplaint, resolveComplaint, onClose }) {
   const initialDept = (() => {
@@ -102,6 +103,23 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
               <span className="py-0.5 px-2.5 rounded-lg text-[9px] font-bold uppercase tracking-widest text-slate-200 bg-white/[0.04] border border-white/5">
                 Status: {complaint.status}
               </span>
+              {(() => {
+                const sla = getSlaInfo(complaint);
+                return (
+                  <span className={`py-0.5 px-2.5 rounded-lg text-[9px] font-bold uppercase tracking-widest border flex items-center gap-1 ${
+                    sla.isResolved
+                      ? sla.isOverdue
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+                      : sla.isOverdue
+                      ? 'bg-red-500/20 text-red-300 border-red-400/40'
+                      : 'bg-white/[0.04] text-slate-200 border-white/5'
+                  }`}>
+                    {sla.isOverdue && !sla.isResolved ? <AlertTriangle className="w-2.5 h-2.5" /> : <Clock className="w-2.5 h-2.5" />}
+                    {sla.label}
+                  </span>
+                );
+              })()}
               <span className="text-xs text-slate-400 font-medium">Filed by {complaint.citizenName} on {new Date(complaint.createdAt).toLocaleDateString()}</span>
             </div>
           </div>

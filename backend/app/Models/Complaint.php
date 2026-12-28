@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Fillable([
     'title',
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'category',
     'priority',
     'status',
+    'upvotes',
     'location_address',
     'location_latitude',
     'location_longitude',
@@ -49,11 +51,23 @@ class Complaint extends Model
         return $this->belongsTo(Department::class);
     }
 
+    public function upvoters(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'complaint_upvotes')->withTimestamps();
+    }
+
     /**
      * Format complaint payload to match the existing frontend/Node API shape.
      */
-    public function toApiArray(): array
+    public function toApiArray(?int $viewerId = null): array
     {
+        $hasUpvoted = false;
+        if ($viewerId !== null) {
+            $hasUpvoted = $this->relationLoaded('upvoters')
+                ? $this->upvoters->contains('id', $viewerId)
+                : $this->upvoters()->where('users.id', $viewerId)->exists();
+        }
+
         return [
             'id' => $this->id,
             '_id' => (string) $this->id,
@@ -62,6 +76,8 @@ class Complaint extends Model
             'category' => $this->category,
             'priority' => $this->priority,
             'status' => $this->status,
+            'upvotes' => (int) ($this->upvotes ?? 0),
+            'hasUpvoted' => $hasUpvoted,
             'location' => [
                 'address' => $this->location_address,
                 'latitude' => (float) $this->location_latitude,
