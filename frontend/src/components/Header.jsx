@@ -1,8 +1,9 @@
 import React from 'react';
 import { Menu } from 'lucide-react';
 import InstallAppButton from './InstallAppButton';
+import NotificationBell from './NotificationBell';
 
-export default function Header({ activeTab, isSidebarOpen, setIsSidebarOpen }) {
+export default function Header({ activeTab, isSidebarOpen, setIsSidebarOpen, token, onNavigate }) {
   return (
     <header className="h-16 bg-slate-900/35 backdrop-blur-xl border-b border-white/5 flex items-center justify-between px-6 z-10 shadow-md">
       <div className="flex items-center gap-4">
@@ -18,6 +19,7 @@ export default function Header({ activeTab, isSidebarOpen, setIsSidebarOpen }) {
       </div>
 
       <div className="flex items-center gap-3">
+        <NotificationBell token={token} onNavigate={onNavigate} />
         <InstallAppButton variant="header" />
         <div className="hidden sm:flex items-center gap-1.5 py-1 px-3 rounded-full bg-white/[0.04] border border-white/5 text-xs shadow-sm">
           <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span>

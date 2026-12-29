@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\AiController;
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ComplaintController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmergencyController;
 use App\Http\Controllers\Api\EnvironmentController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +38,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/complaints', [ComplaintController::class, 'index']);
     Route::post('/complaints', [ComplaintController::class, 'store'])->middleware('role:citizen');
     Route::post('/complaints/{complaint}/upvote', [ComplaintController::class, 'upvote']);
+    Route::post('/complaints/{complaint}/feedback', [ComplaintController::class, 'feedback'])->middleware('role:citizen');
+    Route::post('/complaints/{complaint}/reopen', [ComplaintController::class, 'reopen'])->middleware('role:citizen');
     Route::get('/complaints/{complaint}', [ComplaintController::class, 'show']);
     Route::patch('/complaints/{complaint}/status', [ComplaintController::class, 'updateStatus'])->middleware('role:officer,admin,superadmin');
     Route::patch('/complaints/{complaint}/assign', [ComplaintController::class, 'assign'])->middleware('role:admin,superadmin');
@@ -60,5 +64,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // AI Assistant & Triage
     Route::post('/ai/triage', [AiController::class, 'triage']);
+    Route::post('/ai/voice-parse', [AiController::class, 'voiceParse']);
     Route::post('/ai/chatbot', [AiController::class, 'chatbot']);
+
+    // In-App Notifications
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+
+    // Admin Audit Log
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('role:admin,superadmin');
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Complaint;
 use App\Models\Department;
 use App\Models\User;
@@ -230,6 +231,92 @@ class ComplaintController extends Controller
             $this->notifications->notifyResolved($complaint);
         }
 
+        AuditLog::record($user, 'complaint.status_updated', 'complaint', $complaint->id, [
+            'title' => $complaint->title,
+            'status' => $complaint->status,
+            'notes' => $complaint->completion_notes,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'complaint' => $complaint->toApiArray($user->id),
+        ]);
+    }
+
+    public function feedback(Request $request, Complaint $complaint): JsonResponse
+    {
+        $user = $request->user();
+        if ($complaint->citizen_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only the citizen who filed this complaint can rate it.',
+            ], 403);
+        }
+        if ($complaint->status !== 'resolved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only resolved complaints can be rated.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $complaint->rating = $validated['rating'];
+        $complaint->feedback_notes = trim((string) ($validated['notes'] ?? ''));
+        $complaint->save();
+        $complaint->load(['citizen', 'officer', 'department', 'upvoters']);
+
+        $this->notifications->notifyFeedback($complaint, $complaint->rating);
+        AuditLog::record($user, 'complaint.rated', 'complaint', $complaint->id, [
+            'title' => $complaint->title,
+            'rating' => $complaint->rating,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'complaint' => $complaint->toApiArray($user->id),
+        ]);
+    }
+
+    public function reopen(Request $request, Complaint $complaint): JsonResponse
+    {
+        $user = $request->user();
+        if ($complaint->citizen_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only the citizen who filed this complaint can reopen it.',
+            ], 403);
+        }
+        if ($complaint->status !== 'resolved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only resolved complaints can be reopened.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $reason = trim($validated['reason']);
+        $complaint->status = $complaint->officer_id ? 'assigned' : 'pending';
+        $complaint->reopen_count = ((int) ($complaint->reopen_count ?? 0)) + 1;
+        $complaint->reopened_reason = $reason;
+        $complaint->resolved_at = null;
+        $complaint->rating = null;
+        $complaint->save();
+        $complaint->load(['citizen', 'officer', 'department', 'upvoters']);
+
+        $this->notifications->notifyReopened($complaint, $reason);
+        AuditLog::record($user, 'complaint.reopened', 'complaint', $complaint->id, [
+            'title' => $complaint->title,
+            'reason' => $reason,
+            'reopenCount' => $complaint->reopen_count,
+        ]);
+
         return response()->json([
             'success' => true,
             'complaint' => $complaint->toApiArray($user->id),
@@ -273,14 +360,26 @@ class ComplaintController extends Controller
         $complaint->load(['citizen', 'officer', 'department', 'upvoters']);
         $this->notifications->notifyAssigned($complaint);
 
+        AuditLog::record($request->user(), 'complaint.assigned', 'complaint', $complaint->id, [
+            'title' => $complaint->title,
+            'department' => $complaint->department?->name ?? $complaint->category,
+            'officer' => $complaint->officer?->name,
+            'priority' => $complaint->priority,
+        ]);
+
         return response()->json([
             'success' => true,
             'complaint' => $complaint->toApiArray($request->user()->id),
         ]);
     }
 
-    public function destroy(Complaint $complaint): JsonResponse
+    public function destroy(Request $request, Complaint $complaint): JsonResponse
     {
+        AuditLog::record($request->user(), 'complaint.deleted', 'complaint', $complaint->id, [
+            'title' => $complaint->title,
+            'category' => $complaint->category,
+        ]);
+
         $complaint->delete();
 
         return response()->json([

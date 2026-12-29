@@ -5,6 +5,7 @@ import AmbientBlobs from './components/AmbientBlobs';
 import AIChatbot from './components/AIChatbot';
 import SOSModule from './components/SOSModule';
 import MapModule from './components/MapModule';
+import AuditLogModule from './components/AuditLogModule';
 import LandingPage from './pages/LandingPage';
 import AuthForm from './pages/AuthForm';
 import DashboardOverview from './pages/DashboardOverview';
@@ -369,6 +370,14 @@ export default function App() {
     await updateComplaint(id, 'upvote', undefined, 'POST');
   };
 
+  const submitFeedback = async (id, rating, notes) => {
+    await updateComplaint(id, 'feedback', { rating, notes }, 'POST');
+  };
+
+  const reopenComplaint = async (id, reason) => {
+    await updateComplaint(id, 'reopen', { reason }, 'POST');
+  };
+
   const formatDepartment = (d) => ({
     ...d,
     label: DEPT_LABELS[d.name] || d.name,
@@ -453,6 +462,8 @@ export default function App() {
           activeTab={activeTab}
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
+          token={token}
+          onNavigate={setActiveTab}
         />
 
         <div className={`flex-1 min-h-0 p-6 ${activeTab === 'ai-chatbot' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto space-y-6'}`}>
@@ -474,6 +485,8 @@ export default function App() {
               assignComplaint={assignComplaint}
               resolveComplaint={resolveComplaint}
               upvoteComplaint={upvoteComplaint}
+              submitFeedback={submitFeedback}
+              reopenComplaint={reopenComplaint}
             />
           )}
           {activeTab === 'ai-chatbot' && (
@@ -504,6 +517,12 @@ export default function App() {
             <UsersModule
               token={token}
               currentUser={user}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+          {activeTab === 'audit' && (user.role === 'admin' || user.role === 'superadmin') && (
+            <AuditLogModule
+              token={token}
               onUnauthorized={handleUnauthorized}
             />
           )}

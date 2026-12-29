@@ -24,6 +24,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
     'completion_notes',
     'completion_image_url',
     'resolved_at',
+    'rating',
+    'feedback_notes',
+    'reopen_count',
+    'reopened_reason',
 ])]
 class Complaint extends Model
 {
@@ -33,6 +37,8 @@ class Complaint extends Model
             'location_latitude' => 'float',
             'location_longitude' => 'float',
             'resolved_at' => 'datetime',
+            'rating' => 'integer',
+            'reopen_count' => 'integer',
         ];
     }
 
@@ -110,6 +116,10 @@ class Complaint extends Model
                 'completionImageUrl' => $this->completion_image_url ?? '',
                 'resolvedAt' => $this->resolved_at?->toIso8601String(),
             ],
+            'rating' => $this->rating !== null ? (int) $this->rating : null,
+            'feedbackNotes' => $this->feedback_notes ?? '',
+            'reopenCount' => (int) ($this->reopen_count ?? 0),
+            'reopenedReason' => $this->reopened_reason ?? '',
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

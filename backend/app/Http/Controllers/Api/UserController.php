@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,12 @@ class UserController extends Controller
             'area' => $area !== '' ? $area : null,
         ]);
 
+        AuditLog::record($actor, 'user.created', 'user', $user->id, [
+            'name' => $user->name,
+            'role' => $user->role,
+            'area' => $user->area,
+        ]);
+
         return response()->json([
             'success' => true,
             'user' => $this->formatUser($user),
@@ -109,6 +116,12 @@ class UserController extends Controller
         }
         $user->save();
 
+        AuditLog::record($actor, 'user.updated', 'user', $user->id, [
+            'name' => $user->name,
+            'role' => $user->role,
+            'area' => $user->area,
+        ]);
+
         return response()->json([
             'success' => true,
             'user' => $this->formatUser($user),
@@ -139,6 +152,12 @@ class UserController extends Controller
                 'message' => 'Admins can only delete officer accounts.',
             ], 403);
         }
+
+        AuditLog::record($actor, 'user.deleted', 'user', $user->id, [
+            'name' => $user->name,
+            'role' => $user->role,
+            'area' => $user->area,
+        ]);
 
         $user->tokens()->delete();
         $user->delete();

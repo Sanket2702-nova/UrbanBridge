@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2, Sparkles, AlertTriangle } from 'lucide-react';
+import { X, MapPin, CheckCircle2, Clock, UserCheck, FilePlus2, Sparkles, AlertTriangle, Star, RotateCcw } from 'lucide-react';
 import { apiRequest } from '../api';
 import { getSlaInfo } from '../utils/sla';
+import BeforeAfterSlider from './BeforeAfterSlider';
 
-export default function ComplaintDetailModal({ user, token, complaint, departments, assignComplaint, resolveComplaint, onClose }) {
+export default function ComplaintDetailModal({ user, token, complaint, departments, assignComplaint, resolveComplaint, submitFeedback, reopenComplaint, onClose }) {
   const initialDept = (() => {
     const candidates = [complaint.departmentName, complaint.category];
     const match = candidates.find((name) => name && departments.some((d) => d.name === name));
@@ -66,6 +67,38 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
   const [notes, setNotes] = useState('');
   const [compImage, setCompImage] = useState('');
   const [showResolve, setShowResolve] = useState(false);
+
+  const [rating, setRating] = useState(complaint.rating || 0);
+  const [feedbackNotes, setFeedbackNotes] = useState(complaint.feedbackNotes || '');
+  const [feedbackSaving, setFeedbackSaving] = useState(false);
+  const [showReopen, setShowReopen] = useState(false);
+  const [reopenReason, setReopenReason] = useState('');
+  const [reopening, setReopening] = useState(false);
+
+  const handleFeedbackSubmit = async (e) => {
+    e.preventDefault();
+    if (!submitFeedback || rating < 1) return;
+    setFeedbackSaving(true);
+    try {
+      await submitFeedback(complaint.id, rating, feedbackNotes);
+      onClose();
+    } finally {
+      setFeedbackSaving(false);
+    }
+  };
+
+  const handleReopenSubmit = async (e) => {
+    e.preventDefault();
+    if (!reopenComplaint || !reopenReason.trim()) return;
+    setReopening(true);
+    try {
+      await reopenComplaint(complaint.id, reopenReason.trim());
+      setShowReopen(false);
+      onClose();
+    } finally {
+      setReopening(false);
+    }
+  };
 
   const handleInstantDispatch = async () => {
     if (aiLoading || assigning || !selectedDept) return;
@@ -164,10 +197,127 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
                   <span className="text-[10px] font-bold text-emerald-450 uppercase tracking-wide flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" />Resolution Proof</span>
                   <p className="text-xs text-emerald-300 italic">"{complaint.resolutionDetails.completionNotes}"</p>
                   {complaint.resolutionDetails.completionImageUrl && (
-                    <div className="h-28 rounded-lg overflow-hidden border border-emerald-900/20 bg-[#141C19]">
-                      <img src={complaint.resolutionDetails.completionImageUrl} className="w-full h-full object-cover" alt="Resolution" />
-                    </div>
+                    complaint.imageUrl ? (
+                      <BeforeAfterSlider
+                        beforeSrc={complaint.imageUrl}
+                        afterSrc={complaint.resolutionDetails.completionImageUrl}
+                        alt={complaint.title}
+                      />
+                    ) : (
+                      <div className="h-28 rounded-lg overflow-hidden border border-emerald-900/20 bg-[#141C19]">
+                        <img src={complaint.resolutionDetails.completionImageUrl} className="w-full h-full object-cover" alt="Resolution" />
+                      </div>
+                    )
                   )}
+                </div>
+              )}
+
+              {complaint.reopenCount > 0 && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 space-y-1">
+                  <span className="font-bold uppercase tracking-wider text-[10px] flex items-center gap-1 text-amber-300">
+                    <RotateCcw className="w-3 h-3" /> Reopened {complaint.reopenCount}x
+                  </span>
+                  {complaint.reopenedReason && <p className="italic">"{complaint.reopenedReason}"</p>}
+                </div>
+              )}
+
+              {user.role === 'citizen' && complaint.status === 'resolved' && (
+                <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-3 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Verify &amp; Rate Resolution</span>
+                    {complaint.rating && (
+                      <span className="text-[11px] text-amber-300 font-semibold flex items-center gap-1">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {complaint.rating}/5 Saved
+                      </span>
+                    )}
+                  </div>
+
+                  {!showReopen ? (
+                    <form onSubmit={handleFeedbackSubmit} className="space-y-2.5">
+                      <div className="flex items-center gap-1.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setRating(star)}
+                            className="p-1 transition-transform hover:scale-110"
+                            aria-label={`Rate ${star} stars`}
+                          >
+                            <Star
+                              className={`w-5 h-5 ${
+                                star <= rating
+                                  ? 'fill-amber-400 text-amber-400'
+                                  : 'text-slate-600 hover:text-amber-300'
+                              }`}
+                            />
+                          </button>
+                        ))}
+                        <span className="text-xs text-slate-400 ml-1">
+                          {rating > 0 ? `${rating} / 5` : 'Tap to rate'}
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        value={feedbackNotes}
+                        onChange={(e) => setFeedbackNotes(e.target.value)}
+                        placeholder="Optional comment about the fix..."
+                        className="w-full py-1.5 px-3 rounded-lg glass-input text-xs"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={rating < 1 || feedbackSaving}
+                          className="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600/80 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-semibold transition-colors"
+                        >
+                          {feedbackSaving ? 'Saving...' : 'Confirm & Save Rating'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowReopen(true)}
+                          className="py-1.5 px-3 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-300 text-xs font-semibold flex items-center gap-1"
+                        >
+                          <RotateCcw className="w-3 h-3" /> Not Fixed
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleReopenSubmit} className="space-y-2.5">
+                      <textarea
+                        required
+                        rows="2"
+                        value={reopenReason}
+                        onChange={(e) => setReopenReason(e.target.value)}
+                        placeholder="Explain why this issue still needs attention..."
+                        className="w-full py-1.5 px-3 rounded-lg glass-input text-xs"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={reopening}
+                          className="flex-1 py-1.5 px-3 rounded-lg bg-red-600/80 hover:bg-red-600 disabled:opacity-50 text-white text-xs font-semibold"
+                        >
+                          {reopening ? 'Reopening...' : 'Reopen Complaint'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowReopen(false)}
+                          className="py-1.5 px-3 rounded-lg bg-white/[0.05] hover:bg-white/10 text-slate-300 text-xs font-semibold"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              {user.role !== 'citizen' && complaint.rating && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/20 text-xs text-amber-200 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    Citizen Rating: {complaint.rating}/5
+                  </span>
+                  {complaint.feedbackNotes && <span className="text-slate-300 italic truncate max-w-[180px]">"{complaint.feedbackNotes}"</span>}
                 </div>
               )}
 

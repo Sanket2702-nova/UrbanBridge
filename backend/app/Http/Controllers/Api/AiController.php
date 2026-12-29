@@ -74,6 +74,78 @@ class AiController extends Controller
         ]);
     }
 
+    public function voiceParse(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'text' => ['required', 'string', 'max:2000'],
+            'language' => ['nullable', 'string', 'max:16'],
+        ]);
+
+        $rawText = trim($validated['text']);
+        $language = $validated['language'] ?? 'en-IN';
+        $apiKey = config('services.gemini.api_key');
+
+        if ($apiKey) {
+            try {
+                $allowed = implode('", "', self::VALID_CATEGORIES);
+                $prompt = sprintf(
+                    'You are a Smart City civic intake assistant. A citizen spoke a complaint in language "%s": "%s". Translate it into clear English if not already English, and respond ONLY with a JSON object containing: "title" (concise 4-8 word English title), "description" (clear English description preserving all details), "category" (one of: "%s"), and "priority" (one of: "critical", "high", "medium", "low").',
+                    $language,
+                    $rawText,
+                    $allowed
+                );
+
+                $response = Http::timeout(10)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={$apiKey}",
+                    ['contents' => [['parts' => [['text' => $prompt]]]]]
+                );
+
+                $text = $response->json('candidates.0.content.parts.0.text', '');
+                $start = strpos($text, '{');
+                $end = strrpos($text, '}');
+
+                if ($start !== false && $end !== false) {
+                    $parsed = json_decode(substr($text, $start, $end - $start + 1), true);
+                    if (is_array($parsed)) {
+                        $triage = $this->heuristicTriage(($parsed['description'] ?? '') . ' ' . $rawText);
+                        $category = in_array($parsed['category'] ?? '', self::VALID_CATEGORIES, true)
+                            ? $parsed['category']
+                            : $triage['category'];
+                        $priority = in_array($parsed['priority'] ?? '', ['critical', 'high', 'medium', 'low'], true)
+                            ? $parsed['priority']
+                            : $triage['priority'];
+
+                        return response()->json([
+                            'success' => true,
+                            'parsed' => [
+                                'title' => trim((string) ($parsed['title'] ?? mb_substr($rawText, 0, 60))),
+                                'description' => trim((string) ($parsed['description'] ?? $rawText)),
+                                'category' => $category,
+                                'priority' => $priority,
+                                'language' => $language,
+                            ],
+                        ]);
+                    }
+                }
+            } catch (\Throwable) {
+                // Fall through to local multilingual keyword fallback
+            }
+        }
+
+        $fallback = $this->heuristicTriage($rawText);
+
+        return response()->json([
+            'success' => true,
+            'parsed' => [
+                'title' => mb_substr($rawText, 0, 60),
+                'description' => $rawText,
+                'category' => $fallback['category'],
+                'priority' => $fallback['priority'],
+                'language' => $language,
+            ],
+        ]);
+    }
+
     private function attachDepartment(array $classification): array
     {
         $dept = Department::where('name', $classification['category'])->first();
@@ -273,18 +345,18 @@ class AiController extends Controller
     {
         $text = strtolower($description);
 
-        if ($this->containsAny($text, ['garbage', 'grabage', 'garbge', 'trash', 'dump', 'rubbish', 'dustbin', 'clean', 'waste'])) {
+        if ($this->containsAny($text, ['garbage', 'grabage', 'garbge', 'trash', 'dump', 'rubbish', 'dustbin', 'clean', 'waste', 'कचरा', 'गंदगी', 'કચરો'])) {
             return ['category' => 'garbage', 'priority' => 'medium', 'confidence' => 0.92];
         }
-        if ($this->containsAny($text, ['pothole', 'pothol', 'road', 'crack', 'highway'])) {
-            $isHigh = $this->containsAny($text, ['accident', 'dangerous', 'broke']);
+        if ($this->containsAny($text, ['pothole', 'pothol', 'road', 'crack', 'highway', 'सड़क', 'गड्ढा', 'रस्ता', 'खड्डा', 'રસ્તો', 'ખાડો'])) {
+            $isHigh = $this->containsAny($text, ['accident', 'dangerous', 'broke', 'दुर्घटना', 'अपघात']);
             return ['category' => 'road', 'priority' => $isHigh ? 'high' : 'medium', 'confidence' => 0.88];
         }
-        if ($this->containsAny($text, ['water', 'leakage', 'pipe', 'flood', 'drain', 'leak'])) {
-            $isCritical = $this->containsAny($text, ['flooding', 'burst']);
+        if ($this->containsAny($text, ['water', 'leakage', 'pipe', 'flood', 'drain', 'leak', 'पानी', 'पाणी', 'पाइप', 'પાણી'])) {
+            $isCritical = $this->containsAny($text, ['flooding', 'burst', 'बाढ़', 'पूर']);
             return ['category' => 'water', 'priority' => $isCritical ? 'critical' : 'high', 'confidence' => 0.90];
         }
-        if ($this->containsAny($text, ['light', 'dark', 'bulb', 'streetlight'])) {
+        if ($this->containsAny($text, ['light', 'dark', 'bulb', 'streetlight', 'लाइट', 'बत्ती', 'अंधेरा', 'अंधार', 'લાઇટ'])) {
             return ['category' => 'light', 'priority' => 'medium', 'confidence' => 0.85];
         }
         if ($this->containsAny($text, ['traffic', 'trafic', 'signal', 'jam', 'car'])) {

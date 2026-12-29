@@ -229,6 +229,8 @@ export default function DashboardOverview({ user, complaints }) {
         resolved: 0,
         overdue: 0,
         slaMet: 0,
+        ratingSum: 0,
+        ratingCount: 0,
       };
       const sla = getSlaInfo(c);
       entry.total += 1;
@@ -238,6 +240,10 @@ export default function DashboardOverview({ user, complaints }) {
       } else if (sla.isOverdue) {
         entry.overdue += 1;
       }
+      if (c.rating >= 1 && c.rating <= 5) {
+        entry.ratingSum += c.rating;
+        entry.ratingCount += 1;
+      }
       stats.set(key, entry);
     });
     return Array.from(stats.values())
@@ -245,6 +251,7 @@ export default function DashboardOverview({ user, complaints }) {
         ...row,
         resolutionRate: row.total ? Math.round((row.resolved / row.total) * 100) : 0,
         slaRate: row.resolved ? Math.round((row.slaMet / row.resolved) * 100) : 0,
+        avgRating: row.ratingCount ? (row.ratingSum / row.ratingCount).toFixed(1) : null,
       }))
       .sort((a, b) => b.total - a.total);
   }, [complaints]);
@@ -632,6 +639,7 @@ export default function DashboardOverview({ user, complaints }) {
                   <th className="pb-3">Resolved</th>
                   <th className="pb-3">Overdue</th>
                   <th className="pb-3">Resolution Rate</th>
+                  <th className="pb-3">Avg Rating</th>
                   <th className="pb-3 text-right">SLA Compliance</th>
                 </tr>
               </thead>
@@ -647,6 +655,13 @@ export default function DashboardOverview({ user, complaints }) {
                       </span>
                     </td>
                     <td className="py-3 tabular-nums">{row.resolutionRate}%</td>
+                    <td className="py-3 tabular-nums">
+                      {row.avgRating ? (
+                        <span className="text-amber-300 font-semibold">{row.avgRating} ★</span>
+                      ) : (
+                        <span className="text-slate-500">—</span>
+                      )}
+                    </td>
                     <td className="py-3 text-right tabular-nums">
                       <span className={`py-0.5 px-2 rounded-full text-[11px] font-semibold border ${
                         row.resolved === 0

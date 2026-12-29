@@ -3,12 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Emergency;
+use App\Services\ComplaintNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EmergencyController extends Controller
 {
+    public function __construct(private readonly ComplaintNotificationService $notifications)
+    {
+    }
+
     public function index(Request $request): JsonResponse
     {
         $query = Emergency::with('citizen')->latest();
@@ -39,15 +45,26 @@ class EmergencyController extends Controller
             'status' => 'active',
         ]);
 
+        $this->notifications->notifyEmergency($emergency);
+        AuditLog::record($request->user(), 'emergency.triggered', 'emergency', $emergency->id, [
+            'type' => $emergency->emergency_type,
+            'latitude' => $emergency->latitude,
+            'longitude' => $emergency->longitude,
+        ]);
+
         return response()->json([
             'success' => true,
             'emergency' => $emergency,
         ], 201);
     }
 
-    public function resolve(Emergency $emergency): JsonResponse
+    public function resolve(Request $request, Emergency $emergency): JsonResponse
     {
         $emergency->update(['status' => 'resolved']);
+
+        AuditLog::record($request->user(), 'emergency.resolved', 'emergency', $emergency->id, [
+            'type' => $emergency->emergency_type,
+        ]);
 
         return response()->json([
             'success' => true,

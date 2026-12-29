@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar, Search, RotateCcw, ThumbsUp, Clock, AlertTriangle } from 'lucide-react';
+import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar, Search, RotateCcw, ThumbsUp, Clock, AlertTriangle, Mic, MicOff, Star } from 'lucide-react';
 import ComplaintDetailModal from '../components/ComplaintDetailModal';
 import LocationPicker from '../components/LocationPicker';
 import { apiRequest } from '../api';
@@ -7,7 +7,7 @@ import { getSlaInfo, STATUS_FILTER_OPTIONS } from '../utils/sla';
 
 const PRIORITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
 
-export default function ComplaintsModule({ user, token, complaints, departments, addComplaint, assignComplaint, resolveComplaint, upvoteComplaint }) {
+export default function ComplaintsModule({ user, token, complaints, departments, addComplaint, assignComplaint, resolveComplaint, upvoteComplaint, submitFeedback, reopenComplaint }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [nearbyDuplicates, setNearbyDuplicates] = useState([]);
@@ -16,7 +16,14 @@ export default function ComplaintsModule({ user, token, complaints, departments,
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState('newest');
+
+  const [voiceLang, setVoiceLang] = useState('en-IN');
+  const [isListening, setIsListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('');
+  const recognitionRef = useRef(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -62,6 +69,70 @@ export default function ComplaintsModule({ user, token, complaints, departments,
   const [aiSuggestion, setAiSuggestion] = useState(null);
   const [aiAutoLocked, setAiAutoLocked] = useState({ category: false, priority: false });
   const typingTimer = useRef(null);
+
+  const toggleVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceStatus('Voice input is not supported in this browser. Try Chrome or Edge.');
+      return;
+    }
+
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = voiceLang;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognitionRef.current = recognition;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setVoiceStatus('Listening... speak your complaint clearly.');
+    };
+
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      setVoiceStatus(event.error === 'not-allowed' ? 'Microphone permission denied.' : `Voice error: ${event.error}`);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognition.onresult = async (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      if (!transcript.trim()) return;
+      setVoiceStatus('Translating & structuring with AI...');
+      try {
+        const data = await apiRequest('/ai/voice-parse', {
+          method: 'POST',
+          token,
+          body: { text: transcript, language: voiceLang },
+        });
+        const parsed = data.parsed;
+        if (parsed) {
+          setTitle(parsed.title || transcript.slice(0, 60));
+          setDescription(parsed.description || transcript);
+          if (parsed.category && parsed.category !== 'others') {
+            setCategory(parsed.category);
+          }
+          if (parsed.priority) {
+            setPriority(parsed.priority);
+          }
+          setVoiceStatus(`Captured (${voiceLang}) & auto-filled!`);
+        }
+      } catch {
+        setDescription((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        setVoiceStatus('Transcribed! (AI structuring unavailable)');
+      }
+    };
+
+    recognition.start();
+  };
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -202,19 +273,34 @@ export default function ComplaintsModule({ user, token, complaints, departments,
   };
 
   const exportCSV = () => {
-    let csv = 'ID,Title,Category,Priority,Status,Address,CitizenName,CreatedAt\n';
-    complaints.forEach(c => {
-      csv += `"${c.id}","${c.title.replace(/"/g, '""')}","${c.category}","${c.priority}","${c.status}","${c.location.address.replace(/"/g, '""')}","${c.citizenName}","${c.createdAt}"\n`;
+    const escape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    let csv = 'ID,Title,Category,Priority,Status,Upvotes,Rating,ReopenCount,Address,CitizenName,CreatedAt,ResolvedAt\n';
+    filteredComplaints.forEach(c => {
+      csv += [
+        escape(c.id),
+        escape(c.title),
+        escape(c.category),
+        escape(c.priority),
+        escape(c.status),
+        escape(c.upvotes || 0),
+        escape(c.rating ?? ''),
+        escape(c.reopenCount || 0),
+        escape(c.location?.address || ''),
+        escape(c.citizenName || ''),
+        escape(c.createdAt || ''),
+        escape(c.resolutionDetails?.resolvedAt || ''),
+      ].join(',') + '\n';
     });
-    
+
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', 'smart_city_grievances_audit_report.csv');
+    link.setAttribute('download', `urbanbridge_grievances_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const hasActiveFilters =
@@ -222,6 +308,8 @@ export default function ComplaintsModule({ user, token, complaints, departments,
     statusFilter !== 'all' ||
     priorityFilter !== 'all' ||
     categoryFilter !== 'all' ||
+    dateFrom !== '' ||
+    dateTo !== '' ||
     sortBy !== 'newest';
 
   const resetFilters = () => {
@@ -229,15 +317,25 @@ export default function ComplaintsModule({ user, token, complaints, departments,
     setStatusFilter('all');
     setPriorityFilter('all');
     setCategoryFilter('all');
+    setDateFrom('');
+    setDateTo('');
     setSortBy('newest');
   };
 
   const filteredComplaints = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const fromMs = dateFrom ? new Date(`${dateFrom}T00:00:00`).getTime() : null;
+    const toMs = dateTo ? new Date(`${dateTo}T23:59:59`).getTime() : null;
     const list = complaints.filter((c) => {
       if (statusFilter !== 'all' && c.status !== statusFilter) return false;
       if (priorityFilter !== 'all' && c.priority !== priorityFilter) return false;
       if (categoryFilter !== 'all' && c.category !== categoryFilter && c.departmentName !== categoryFilter) return false;
+      if (fromMs || toMs) {
+        const createdMs = c.createdAt ? new Date(c.createdAt).getTime() : NaN;
+        if (Number.isNaN(createdMs)) return false;
+        if (fromMs && createdMs < fromMs) return false;
+        if (toMs && createdMs > toMs) return false;
+      }
       if (q) {
         const haystack = `${c.title} ${c.description} ${c.location?.address || ''} ${c.citizenName || ''} ${c.category}`.toLowerCase();
         if (!haystack.includes(q)) return false;
@@ -254,7 +352,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
       }
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     });
-  }, [complaints, searchQuery, statusFilter, priorityFilter, categoryFilter, sortBy]);
+  }, [complaints, searchQuery, statusFilter, priorityFilter, categoryFilter, dateFrom, dateTo, sortBy]);
 
   return (
     <div className="space-y-6">
@@ -293,6 +391,38 @@ export default function ComplaintsModule({ user, token, complaints, departments,
             </div>
 
             <form onSubmit={handleCreate} className="space-y-4">
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <Mic className="w-4 h-4 text-orange-400 shrink-0" />
+                  <span className="font-semibold">Voice Filing</span>
+                  <select
+                    value={voiceLang}
+                    onChange={(e) => setVoiceLang(e.target.value)}
+                    className="py-1 px-2 rounded-lg glass-input text-[11px]"
+                  >
+                    <option value="en-IN" className="bg-[#141C19] text-white">English (IN)</option>
+                    <option value="hi-IN" className="bg-[#141C19] text-white">हिंदी (Hindi)</option>
+                    <option value="mr-IN" className="bg-[#141C19] text-white">मराठी (Marathi)</option>
+                    <option value="gu-IN" className="bg-[#141C19] text-white">ગુજરાતી (Gujarati)</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  className={`py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                    isListening
+                      ? 'bg-red-600/80 hover:bg-red-600 text-white animate-pulse'
+                      : 'bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/30 text-orange-200'
+                  }`}
+                >
+                  {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                  {isListening ? 'Stop Listening' : 'Speak Complaint'}
+                </button>
+                {voiceStatus && (
+                  <p className="w-full text-[11px] text-emerald-300">{voiceStatus}</p>
+                )}
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Grievance Title</label>
                 <input 
@@ -406,10 +536,15 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                         </div>
                         <button
                           type="button"
-                          onClick={() => upvoteComplaint && upvoteComplaint(dup.id)}
+                          onClick={async () => {
+                            if (upvoteComplaint) {
+                              await upvoteComplaint(dup.id);
+                            }
+                            setShowAddForm(false);
+                          }}
                           className="shrink-0 py-1 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 font-semibold flex items-center gap-1"
                         >
-                          <ThumbsUp className="w-3 h-3" /> Upvote
+                          <ThumbsUp className="w-3 h-3" /> Upvote existing instead
                         </button>
                       </div>
                     ))}
@@ -551,7 +686,22 @@ export default function ComplaintsModule({ user, token, complaints, departments,
           <span>
             Showing <strong className="text-slate-200">{filteredComplaints.length}</strong> of {complaints.length} complaints
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              aria-label="Filter from date"
+              className="py-1 px-2 rounded-lg glass-input text-xs"
+            />
+            <span className="text-slate-500">to</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              aria-label="Filter to date"
+              className="py-1 px-2 rounded-lg glass-input text-xs"
+            />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -669,6 +819,12 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                   <ThumbsUp className="w-3 h-3" />
                   {c.upvotes || 0}
                 </button>
+                {c.rating > 0 && (
+                  <span className="flex items-center gap-0.5 text-amber-300 font-semibold text-[11px]" title="Citizen Rating">
+                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                    {c.rating}
+                  </span>
+                )}
                 <span className="flex items-center gap-1 text-slate-300">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
                   {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'N/A'}
@@ -688,6 +844,8 @@ export default function ComplaintsModule({ user, token, complaints, departments,
           departments={departments}
           assignComplaint={assignComplaint}
           resolveComplaint={resolveComplaint}
+          submitFeedback={submitFeedback}
+          reopenComplaint={reopenComplaint}
           onClose={() => setSelectedComplaint(null)} 
         />
       )}
