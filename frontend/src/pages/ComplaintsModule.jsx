@@ -3,7 +3,7 @@ import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2, Calendar, S
 import ComplaintDetailModal from '../components/ComplaintDetailModal';
 import LocationPicker from '../components/LocationPicker';
 import { apiRequest } from '../api';
-import { getSlaInfo } from '../utils/sla';
+import { getSlaInfo, STATUS_FILTER_OPTIONS } from '../utils/sla';
 
 const PRIORITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
 
@@ -518,11 +518,9 @@ export default function ComplaintsModule({ user, token, complaints, departments,
             onChange={(e) => setStatusFilter(e.target.value)}
             className="py-2 px-3 rounded-xl glass-input text-xs"
           >
-            <option value="all" className="bg-[#141C19] text-white">All Statuses</option>
-            <option value="pending" className="bg-[#141C19] text-white">Pending</option>
-            <option value="assigned" className="bg-[#141C19] text-white">Assigned</option>
-            <option value="in-progress" className="bg-[#141C19] text-white">In Progress</option>
-            <option value="resolved" className="bg-[#141C19] text-white">Resolved</option>
+            {STATUS_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value} className="bg-[#141C19] text-white">{opt.label}</option>
+            ))}
           </select>
 
           <select

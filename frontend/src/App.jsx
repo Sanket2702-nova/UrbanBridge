@@ -330,10 +330,10 @@ export default function App() {
     }
   };
 
-  const updateComplaint = async (id, path, body) => {
+  const updateComplaint = async (id, path, body, method = 'PATCH') => {
     try {
       const data = await apiRequest(`/complaints/${id}/${path}`, {
-        method: 'PATCH',
+        method,
         token,
         body,
       });
@@ -366,20 +366,7 @@ export default function App() {
   };
 
   const upvoteComplaint = async (id) => {
-    try {
-      const data = await apiRequest(`/complaints/${id}/upvote`, {
-        method: 'POST',
-        token,
-      });
-      const updated = normalizeComplaint(data.complaint);
-      setComplaints((prev) => prev.map((c) => (c.id === id ? updated : c)));
-    } catch (err) {
-      if (err.status === 401) {
-        handleUnauthorized();
-        return;
-      }
-      alert(err.message);
-    }
+    await updateComplaint(id, 'upvote', undefined, 'POST');
   };
 
   const formatDepartment = (d) => ({

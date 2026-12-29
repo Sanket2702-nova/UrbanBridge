@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { HelpCircle, Flame, Filter } from 'lucide-react';
+import { STATUS_FILTER_OPTIONS } from '../utils/sla';
 
 const STATUS_COLORS = {
   resolved: '#10b981',
@@ -11,6 +12,13 @@ const STATUS_COLORS = {
 };
 
 const PRIORITY_WEIGHT = { critical: 4, high: 3, medium: 2, low: 1 };
+
+function parseCoords(complaint) {
+  const lat = Number(complaint.location?.latitude);
+  const lng = Number(complaint.location?.longitude);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  return [lat, lng];
+}
 
 export default function MapModule({ complaints }) {
   const [selectedPin, setSelectedPin] = useState(null);
@@ -41,9 +49,9 @@ export default function MapModule({ complaints }) {
   const hotspots = useMemo(() => {
     const groups = new Map();
     filteredComplaints.forEach((c) => {
-      const lat = Number(c.location?.latitude);
-      const lng = Number(c.location?.longitude);
-      if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+      const point = parseCoords(c);
+      if (!point) return;
+      const [lat, lng] = point;
       // ~1km grid cell key for hotspot clustering
       const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
       const existing = groups.get(key) || {
@@ -125,11 +133,11 @@ export default function MapModule({ complaints }) {
     }
 
     filteredComplaints.forEach((c) => {
-      const lat = Number(c.location?.latitude);
-      const lng = Number(c.location?.longitude);
-      if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+      const point = parseCoords(c);
+      if (!point) return;
+      const [lat, lng] = point;
 
-      coords.push([lat, lng]);
+      coords.push(point);
       const color = STATUS_COLORS[c.status] || STATUS_COLORS.pending;
 
       const marker = L.circleMarker([lat, lng], {
@@ -184,11 +192,9 @@ export default function MapModule({ complaints }) {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="py-1.5 px-3 rounded-lg glass-input text-xs"
           >
-            <option value="all" className="bg-[#141C19] text-white">All Statuses</option>
-            <option value="pending" className="bg-[#141C19] text-white">Pending</option>
-            <option value="assigned" className="bg-[#141C19] text-white">Assigned</option>
-            <option value="in-progress" className="bg-[#141C19] text-white">In Progress</option>
-            <option value="resolved" className="bg-[#141C19] text-white">Resolved</option>
+            {STATUS_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value} className="bg-[#141C19] text-white">{opt.label}</option>
+            ))}
           </select>
           <select
             value={categoryFilter}

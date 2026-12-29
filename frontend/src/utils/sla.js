@@ -5,6 +5,14 @@ export const SLA_HOURS = {
   low: 168, // 7 days
 };
 
+export const STATUS_FILTER_OPTIONS = [
+  { value: 'all', label: 'All Statuses' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'assigned', label: 'Assigned' },
+  { value: 'in-progress', label: 'In Progress' },
+  { value: 'resolved', label: 'Resolved' },
+];
+
 export function getSlaInfo(complaint) {
   const limitHours = SLA_HOURS[complaint?.priority] || SLA_HOURS.medium;
   const createdMs = complaint?.createdAt ? new Date(complaint.createdAt).getTime() : NaN;
