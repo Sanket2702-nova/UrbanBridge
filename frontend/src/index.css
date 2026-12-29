@@ -173,6 +173,11 @@
 }
 
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   aside,
   header,
   .no-print {
@@ -186,6 +191,11 @@
     color: #0f172a !important;
     box-shadow: none !important;
     border-color: #e2e8f0 !important;
+  }
+
+  .glass-dark {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .text-white,

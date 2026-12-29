@@ -413,11 +413,10 @@ export default function DashboardOverview({ user, complaints }) {
             </div>
           </div>
 
-          <div className="relative h-56 w-full flex items-center justify-center">
+          <div className="flex items-center justify-center">
             {activePieSlices.length > 0 ? (
-              <>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+              <div className="relative h-56 w-56 mx-auto shrink-0">
+                <PieChart width={224} height={224}>
                     <defs>
                       <linearGradient id="pieResolved" x1="0" y1="0" x2="1" y2="1">
                         <stop offset="0%" stopColor="#34D399" />
@@ -459,8 +458,7 @@ export default function DashboardOverview({ user, complaints }) {
                       ))}
                     </Pie>
                     <Tooltip content={<CustomTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
+                </PieChart>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-3xl font-display font-extrabold text-white leading-none tabular-nums">
                     {focusedSlice
@@ -471,9 +469,9 @@ export default function DashboardOverview({ user, complaints }) {
                     {focusedSlice ? `${focusedSlice.name} (${focusedSlice.value})` : 'Resolved Rate'}
                   </span>
                 </div>
-              </>
+              </div>
             ) : (
-              <div className="text-slate-400 text-sm">No active statuses.</div>
+              <div className="h-56 flex items-center justify-center text-slate-400 text-sm">No active statuses.</div>
             )}
           </div>
 
