@@ -5,7 +5,6 @@ RUN install-php-extensions \
     pdo_mysql \
     pdo_pgsql \
     pdo_sqlite \
-    mongodb \
     bcmath \
     intl \
     opcache \

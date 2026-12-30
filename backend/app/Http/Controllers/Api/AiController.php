@@ -173,17 +173,15 @@ class AiController extends Controller
             'success' => true,
             'messages' => $session['messages'],
             'draft' => $session['draft'],
-            'driver' => $session['driver'],
         ]);
     }
 
     public function clearChatHistory(Request $request): JsonResponse
     {
-        $driver = $this->chatHistory->clearSession($request->user()->id);
+        $this->chatHistory->clearSession($request->user()->id);
 
         return response()->json([
             'success' => true,
-            'driver' => $driver,
         ]);
     }
 
@@ -226,13 +224,12 @@ class AiController extends Controller
 
                 $reply = trim($response->json('candidates.0.content.parts.0.text', ''));
                 if ($reply !== '') {
-                    $driver = $this->chatHistory->appendTurn($request->user()->id, $message, $reply, $stateful['draft']);
+                    $this->chatHistory->appendTurn($request->user()->id, $message, $reply, $stateful['draft']);
 
                     return response()->json([
                         'success' => true,
                         'reply' => $reply,
                         'draft' => $stateful['draft'],
-                        'driver' => $driver,
                     ]);
                 }
             } catch (\Throwable) {
@@ -240,13 +237,12 @@ class AiController extends Controller
             }
         }
 
-        $driver = $this->chatHistory->appendTurn($request->user()->id, $message, $stateful['reply'], $stateful['draft']);
+        $this->chatHistory->appendTurn($request->user()->id, $message, $stateful['reply'], $stateful['draft']);
 
         return response()->json([
             'success' => true,
             'reply' => $stateful['reply'],
             'draft' => $stateful['draft'],
-            'driver' => $driver,
         ]);
     }
 

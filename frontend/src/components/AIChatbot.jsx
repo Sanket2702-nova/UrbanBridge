@@ -13,7 +13,6 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
   const [input, setInput] = useState('');
   const [draft, setDraft] = useState(null);
-  const [storageDriver, setStorageDriver] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const listRef = useRef(null);
@@ -25,7 +24,6 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
     apiRequest('/ai/chat-history', { token })
       .then((data) => {
         if (cancelled) return;
-        if (data.driver) setStorageDriver(data.driver);
         if (Array.isArray(data.messages) && data.messages.length > 0) {
           setMessages([WELCOME_MESSAGE, ...data.messages]);
         }
@@ -66,9 +64,6 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
           draft: draft || {},
         },
       });
-      if (data.driver) {
-        setStorageDriver(data.driver);
-      }
       if (data.draft) {
         setDraft(Object.keys(data.draft).length ? data.draft : null);
       }
@@ -176,11 +171,6 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
               <RotateCcw className="w-3 h-3" />
               New Issue
             </button>
-          )}
-          {storageDriver && (
-            <span className="text-[10px] font-semibold uppercase tracking-wider py-1 px-2.5 rounded-full bg-white/[0.04] border border-white/10 text-slate-300">
-              {storageDriver === 'mongodb' ? 'MongoDB' : 'SQL History'}
-            </span>
           )}
           <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider py-1 px-3 bg-emerald-950/40 border border-emerald-900/30 rounded-full shadow-sm">
             AI Copilot Online
