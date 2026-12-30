@@ -4,19 +4,42 @@ import { apiRequest } from '../api';
 
 const QUICK_TOPICS = ['Garbage', 'Pothole / Road', 'Water Leakage', 'Street Light'];
 
+const WELCOME_MESSAGE = {
+  sender: 'ai',
+  text: 'Hello! I am the Mumbai Smart City AI Copilot. Tell me the civic issue you want to report — I will collect the location, time, and details so you can submit it right here.',
+};
+
 export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) {
-  const [messages, setMessages] = useState([
-    {
-      sender: 'ai',
-      text: 'Hello! I am the Mumbai Smart City AI Copilot. Tell me the civic issue you want to report — I will collect the location, time, and details so you can submit it right here.',
-    },
-  ]);
+  const [messages, setMessages] = useState([WELCOME_MESSAGE]);
   const [input, setInput] = useState('');
   const [draft, setDraft] = useState(null);
+  const [storageDriver, setStorageDriver] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const listRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    apiRequest('/ai/chat-history', { token })
+      .then((data) => {
+        if (cancelled) return;
+        if (data.driver) setStorageDriver(data.driver);
+        if (Array.isArray(data.messages) && data.messages.length > 0) {
+          setMessages([WELCOME_MESSAGE, ...data.messages]);
+        }
+        if (data.draft && Object.keys(data.draft).length > 0) {
+          setDraft(data.draft);
+        }
+      })
+      .catch(() => {
+        // Keep welcome message if history cannot be loaded
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
     if (listRef.current) {
@@ -43,6 +66,9 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
           draft: draft || {},
         },
       });
+      if (data.driver) {
+        setStorageDriver(data.driver);
+      }
       if (data.draft) {
         setDraft(Object.keys(data.draft).length ? data.draft : null);
       }
@@ -78,15 +104,20 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
     sendMessage(input);
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     setDraft(null);
-    setMessages((prev) => [
-      ...prev,
+    setMessages([
+      WELCOME_MESSAGE,
       {
         sender: 'ai',
-        text: 'Cleared the previous draft. Which civic issue would you like to report next?',
+        text: 'Cleared the previous conversation. Which civic issue would you like to report next?',
       },
     ]);
+    try {
+      await apiRequest('/ai/chat-history', { method: 'DELETE', token });
+    } catch {
+      // Ignore clear error
+    }
     inputRef.current?.focus();
   };
 
@@ -137,7 +168,7 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {draft && (
+          {(draft || messages.length > 1) && (
             <button
               onClick={handleReset}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-300 hover:text-white py-1 px-2.5 rounded-full bg-white/[0.05] border border-white/10 transition-colors"
@@ -145,6 +176,11 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
               <RotateCcw className="w-3 h-3" />
               New Issue
             </button>
+          )}
+          {storageDriver && (
+            <span className="text-[10px] font-semibold uppercase tracking-wider py-1 px-2.5 rounded-full bg-white/[0.04] border border-white/10 text-slate-300">
+              {storageDriver === 'mongodb' ? 'MongoDB' : 'SQL History'}
+            </span>
           )}
           <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider py-1 px-3 bg-emerald-950/40 border border-emerald-900/30 rounded-full shadow-sm">
             AI Copilot Online

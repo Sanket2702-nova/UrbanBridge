@@ -6,6 +6,7 @@ import AIChatbot from './components/AIChatbot';
 import SOSModule from './components/SOSModule';
 import MapModule from './components/MapModule';
 import AuditLogModule from './components/AuditLogModule';
+import UrbanLoader, { DashboardSkeleton } from './components/UrbanLoader';
 import LandingPage from './pages/LandingPage';
 import AuthForm from './pages/AuthForm';
 import DashboardOverview from './pages/DashboardOverview';
@@ -67,7 +68,34 @@ function getSessionKeys(role) {
     user: `sc_user${suffix}`,
     token: `sc_token${suffix}`,
     lastActive: `sc_last_active${suffix}`,
+    cache: `sc_cache${suffix}`,
   };
+}
+
+function readCachedData(role) {
+  try {
+    const raw = localStorage.getItem(getSessionKeys(role).cache);
+    if (!raw) return { complaints: [], departments: [], hasCache: false };
+    const parsed = JSON.parse(raw);
+    return {
+      complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
+      departments: Array.isArray(parsed.departments) ? parsed.departments : [],
+      hasCache: true,
+    };
+  } catch {
+    return { complaints: [], departments: [], hasCache: false };
+  }
+}
+
+function saveCachedData(role, complaints, departments) {
+  try {
+    localStorage.setItem(
+      getSessionKeys(role).cache,
+      JSON.stringify({ complaints, departments })
+    );
+  } catch {
+    // Ignore quota errors (e.g. large base64 photos)
+  }
 }
 
 function clearStoredSession(role) {
@@ -75,6 +103,7 @@ function clearStoredSession(role) {
   localStorage.removeItem(keys.user);
   localStorage.removeItem(keys.token);
   localStorage.removeItem(keys.lastActive);
+  localStorage.removeItem(keys.cache);
 }
 
 function isSessionExpired(role) {
@@ -127,8 +156,9 @@ export default function App() {
   const setToken = useCallback((nextToken) => {
     setSession((prev) => ({ ...prev, token: typeof nextToken === 'function' ? nextToken(prev.token) : nextToken }));
   }, []);
-  const [complaints, setComplaints] = useState([]);
-  const [departments, setDepartments] = useState([]);
+  const [complaints, setComplaints] = useState(() => readCachedData(portalRole).complaints);
+  const [departments, setDepartments] = useState(() => readCachedData(portalRole).departments);
+  const [isInitialLoading, setIsInitialLoading] = useState(false);
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [authMode, setAuthMode] = useState(() => (portalRole === 'citizen' ? 'landing' : 'login'));
@@ -193,20 +223,27 @@ export default function App() {
     };
   }, [user, token, portalRole, setUser, setToken]);
 
-  const loadData = useCallback(async (activeToken) => {
+  const loadData = useCallback(async (activeToken, showLoader = false) => {
     if (!activeToken) return;
+    if (showLoader && !readCachedData(portalRole).hasCache) {
+      setIsInitialLoading(true);
+    }
     try {
-      const [compRes, deptRes] = await Promise.all([
-        apiRequest('/complaints', { token: activeToken }),
-        apiRequest('/departments', { token: activeToken }),
-      ]);
-      setComplaints((compRes.complaints || []).map(normalizeComplaint));
-      setDepartments(
-        (deptRes.departments || []).map((d) => ({
+      const compRes = await apiRequest('/complaints', { token: activeToken, timeoutMs: 30000 });
+      const nextComplaints = (compRes.complaints || []).map(normalizeComplaint);
+      setComplaints(nextComplaints);
+
+      let nextDepartments = readCachedData(portalRole).departments;
+      if (showLoader || nextDepartments.length === 0) {
+        const deptRes = await apiRequest('/departments', { token: activeToken, timeoutMs: 30000 });
+        nextDepartments = (deptRes.departments || []).map((d) => ({
           ...d,
           label: DEPT_LABELS[d.name] || d.name,
-        }))
-      );
+        }));
+        setDepartments(nextDepartments);
+      }
+
+      saveCachedData(portalRole, nextComplaints, nextDepartments);
       setApiError('');
     } catch (err) {
       if (err.status === 401) {
@@ -219,12 +256,14 @@ export default function App() {
         return;
       }
       setApiError(err.message);
+    } finally {
+      setIsInitialLoading(false);
     }
   }, [portalRole]);
 
   useEffect(() => {
     if (!token) return;
-    loadData(token);
+    loadData(token, true);
 
     const refreshIfVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -232,7 +271,7 @@ export default function App() {
       }
     };
 
-    const interval = setInterval(refreshIfVisible, 15000);
+    const interval = setInterval(refreshIfVisible, 30000);
     window.addEventListener('focus', refreshIfVisible);
     document.addEventListener('visibilitychange', refreshIfVisible);
 
@@ -472,6 +511,13 @@ export default function App() {
               API error: {apiError}
             </div>
           )}
+          <div key={activeTab} className={activeTab === 'ai-chatbot' ? 'flex-1 min-h-0 flex flex-col ub-fade-up' : 'space-y-6 ub-fade-up'}>
+          {isInitialLoading && activeTab === 'dashboard' ? (
+            <DashboardSkeleton />
+          ) : isInitialLoading ? (
+            <UrbanLoader />
+          ) : (
+          <>
           {activeTab === 'dashboard' && (
             <DashboardOverview user={user} complaints={complaints} />
           )}
@@ -526,6 +572,9 @@ export default function App() {
               onUnauthorized={handleUnauthorized}
             />
           )}
+          </>
+          )}
+          </div>
         </div>
       </main>
     </div>

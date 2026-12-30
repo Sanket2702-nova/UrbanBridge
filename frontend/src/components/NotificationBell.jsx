@@ -21,13 +21,16 @@ export default function NotificationBell({ token, onNavigate }) {
 
   useEffect(() => {
     if (!token) return;
-    loadNotifications();
+    const initial = setTimeout(loadNotifications, 1500);
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         loadNotifications();
       }
     }, 20000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(interval);
+    };
   }, [token, loadNotifications]);
 
   useEffect(() => {

@@ -65,6 +65,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // AI Assistant & Triage
     Route::post('/ai/triage', [AiController::class, 'triage']);
     Route::post('/ai/voice-parse', [AiController::class, 'voiceParse']);
+    Route::get('/ai/chat-history', [AiController::class, 'chatHistory']);
+    Route::delete('/ai/chat-history', [AiController::class, 'clearChatHistory']);
     Route::post('/ai/chatbot', [AiController::class, 'chatbot']);
 
     // In-App Notifications

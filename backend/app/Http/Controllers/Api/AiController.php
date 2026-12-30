@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
+use App\Services\ChatHistoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 class AiController extends Controller
 {
+    public function __construct(private readonly ChatHistoryService $chatHistory)
+    {
+    }
     private const VALID_CATEGORIES = [
         'garbage', 'water', 'road', 'light', 'traffic', 'parking',
         'toilet', 'sewage', 'pollution', 'parks', 'electricity',
@@ -161,6 +165,28 @@ class AiController extends Controller
         return $classification;
     }
 
+    public function chatHistory(Request $request): JsonResponse
+    {
+        $session = $this->chatHistory->getSession($request->user()->id);
+
+        return response()->json([
+            'success' => true,
+            'messages' => $session['messages'],
+            'draft' => $session['draft'],
+            'driver' => $session['driver'],
+        ]);
+    }
+
+    public function clearChatHistory(Request $request): JsonResponse
+    {
+        $driver = $this->chatHistory->clearSession($request->user()->id);
+
+        return response()->json([
+            'success' => true,
+            'driver' => $driver,
+        ]);
+    }
+
     public function chatbot(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -200,10 +226,13 @@ class AiController extends Controller
 
                 $reply = trim($response->json('candidates.0.content.parts.0.text', ''));
                 if ($reply !== '') {
+                    $driver = $this->chatHistory->appendTurn($request->user()->id, $message, $reply, $stateful['draft']);
+
                     return response()->json([
                         'success' => true,
                         'reply' => $reply,
                         'draft' => $stateful['draft'],
+                        'driver' => $driver,
                     ]);
                 }
             } catch (\Throwable) {
@@ -211,10 +240,13 @@ class AiController extends Controller
             }
         }
 
+        $driver = $this->chatHistory->appendTurn($request->user()->id, $message, $stateful['reply'], $stateful['draft']);
+
         return response()->json([
             'success' => true,
             'reply' => $stateful['reply'],
             'draft' => $stateful['draft'],
+            'driver' => $driver,
         ]);
     }
 
