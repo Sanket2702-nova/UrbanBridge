@@ -261,7 +261,7 @@ export default function DashboardOverview({ user, complaints }) {
       <div className="p-6 rounded-2xl glass-dark flex flex-col md:flex-row justify-between gap-4">
         <div>
           <h3 className="text-2xl font-display font-bold text-white">Welcome back, {user.name}!</h3>
-          <p className="text-slate-350 text-sm mt-1">Here is a summary of active city grievances and municipal maintenance records.</p>
+          <p className="text-slate-300 text-sm mt-1">Here is a summary of active city grievances and municipal maintenance records.</p>
         </div>
         
         <div className="flex flex-wrap gap-3 items-center">
@@ -295,7 +295,7 @@ export default function DashboardOverview({ user, complaints }) {
         <KPICard title="Total Complaints" value={total} color="border-blue-500 text-blue-400" icon={<FileText className="w-5 h-5" />} />
         <KPICard title="Pending Verification" value={pending} color="border-slate-500 text-slate-400" icon={<Clock className="w-5 h-5" />} />
         <KPICard title="Assigned & Active" value={assigned} color="border-amber-500 text-amber-400" icon={<UserCheck className="w-5 h-5" />} />
-        <KPICard title="Issues Resolved" value={resolved} color="border-emerald-500 text-emerald-450" icon={<CheckCircle2 className="w-5 h-5" />} />
+        <KPICard title="Issues Resolved" value={resolved} color="border-emerald-500 text-emerald-400" icon={<CheckCircle2 className="w-5 h-5" />} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -704,14 +704,14 @@ export default function DashboardOverview({ user, complaints }) {
                   <td className="py-3.5 capitalize text-slate-400 text-xs">{c.category}</td>
                   <td className="py-3.5">
                     <span className={`inline-block py-0.5 px-2 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      c.priority === 'critical' || c.priority === 'high' ? 'bg-red-950/40 text-red-400 border border-red-900/30' : 'bg-white/[0.04] border border-white/5 text-slate-350'
+                      c.priority === 'critical' || c.priority === 'high' ? 'bg-red-950/40 text-red-400 border border-red-900/30' : 'bg-white/[0.04] border border-white/5 text-slate-300'
                     }`}>
                       {c.priority}
                     </span>
                   </td>
                   <td className="py-3.5">
                     <span className={`inline-flex items-center gap-1.5 text-xs ${
-                      c.status === 'resolved' ? 'text-emerald-450 font-semibold' : c.status === 'assigned' ? 'text-orange-450 font-semibold' : 'text-slate-400'
+                      c.status === 'resolved' ? 'text-emerald-400 font-semibold' : c.status === 'assigned' ? 'text-orange-400 font-semibold' : 'text-slate-400'
                     }`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${
                         c.status === 'resolved' ? 'bg-emerald-500' : c.status === 'assigned' ? 'bg-orange-500' : 'bg-slate-500'

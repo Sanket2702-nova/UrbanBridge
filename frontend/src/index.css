@@ -10,6 +10,28 @@
   body {
     @apply bg-[#141C19] text-slate-100 font-sans;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #fb923c;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-liquid,
+  .animate-liquid-slow,
+  .animate-liquid-fast,
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
+  .glass-hover:hover {
+    transform: none !important;
+  }
 }
 
 /* Custom slim dark-glass scrollbars (Chrome/Edge/Safari) */

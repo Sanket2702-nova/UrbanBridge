@@ -42,7 +42,7 @@ export default function SOSModule({ user }) {
           <h4 className="font-display font-semibold text-white text-lg">Broadcast Dispatch Status</h4>
           
           {gpsLoading ? (
-            <div className="flex items-center gap-3 text-slate-350 text-sm">
+            <div className="flex items-center gap-3 text-slate-300 text-sm">
               <span className="w-3.5 h-3.5 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></span>
               <span>Acquiring GPS Satellite Signal...</span>
             </div>

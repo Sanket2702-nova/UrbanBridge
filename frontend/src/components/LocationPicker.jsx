@@ -155,7 +155,7 @@ export default function LocationPicker({ address, lat, lng, onChange }) {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider">
+        <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
           Incident Location
         </label>
         <button

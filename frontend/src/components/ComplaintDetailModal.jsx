@@ -129,7 +129,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
       <div className="w-full max-w-3xl p-8 rounded-2xl glass-modal flex flex-col gap-6 overflow-y-auto max-h-[90vh] no-scrollbar">
         <div className="flex justify-between items-start gap-4">
           <div>
-            <span className="text-[10px] text-orange-450 font-bold uppercase tracking-wider capitalize">{complaint.category} Grievance Details</span>
+            <span className="text-[10px] text-orange-400 font-bold uppercase tracking-wider capitalize">{complaint.category} Grievance Details</span>
             <h3 className="text-2xl font-display font-extrabold text-white mt-1">{complaint.title}</h3>
             <div className="flex gap-2.5 items-center mt-2 flex-wrap">
               <span className="py-0.5 px-2.5 rounded-lg text-[9px] font-bold uppercase tracking-widest text-slate-200 bg-white/[0.04] border border-white/5">
@@ -158,7 +158,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
               <span className="text-xs text-slate-400 font-medium">Filed by {complaint.citizenName} on {new Date(complaint.createdAt).toLocaleDateString()}</span>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded bg-white/[0.04] border border-white/5 hover:bg-white/10 text-slate-200 transition-all hover:scale-105 shadow-sm">
+          <button type="button" aria-label="Close complaint details" onClick={onClose} className="p-1.5 rounded bg-white/[0.04] border border-white/5 hover:bg-white/10 text-slate-200 transition-all hover:scale-105 shadow-sm">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -177,7 +177,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
           <div className="flex flex-col justify-between gap-4">
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex flex-col gap-1.5 text-sm shadow-sm">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-orange-450" />GPS Location Coordinates</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-orange-400" />GPS Location Coordinates</span>
                 <strong className="text-white">{complaint.location.address}</strong>
                 <span className="text-xs text-slate-400">Lat: {complaint.location.latitude} &bull; Lng: {complaint.location.longitude}</span>
               </div>
@@ -194,7 +194,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
 
               {complaint.status === 'resolved' && complaint.resolutionDetails && (
                 <div className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-900/30 space-y-3 shadow-sm">
-                  <span className="text-[10px] font-bold text-emerald-450 uppercase tracking-wide flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" />Resolution Proof</span>
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" />Resolution Proof</span>
                   <p className="text-xs text-emerald-300 italic">"{complaint.resolutionDetails.completionNotes}"</p>
                   {complaint.resolutionDetails.completionImageUrl && (
                     complaint.imageUrl ? (
@@ -464,7 +464,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
                 <>
                   <button 
                     onClick={() => setShowResolve(!showResolve)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-650/80 hover:bg-emerald-650 border border-emerald-500/30 hover:scale-[1.01] transition-all text-white font-semibold text-sm shadow-md"
+                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 border border-emerald-500/30 hover:scale-[1.01] transition-all text-white font-semibold text-sm shadow-md"
                   >
                     Mark Resolved / Upload Proof
                   </button>
@@ -487,7 +487,7 @@ export default function ComplaintDetailModal({ user, token, complaint, departmen
                           className="w-full py-1.5 px-3 rounded glass-input text-xs"
                         />
                       </div>
-                      <button type="submit" className="w-full py-2 rounded bg-emerald-650/85 hover:bg-emerald-650 border border-emerald-500/30 hover:scale-[1.01] transition-all text-white text-xs font-semibold shadow-sm">
+                      <button type="submit" className="w-full py-2 rounded bg-emerald-600/85 hover:bg-emerald-600 border border-emerald-500/30 hover:scale-[1.01] transition-all text-white text-xs font-semibold shadow-sm">
                         Submit Resolution Evidence
                       </button>
                     </form>

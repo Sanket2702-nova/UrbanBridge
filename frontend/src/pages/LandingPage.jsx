@@ -11,7 +11,7 @@ export default function LandingPage({ onEnter }) {
           alt="UrbanBridge Logo"
           className="w-20 h-20 mx-auto rounded-2xl object-contain shadow-xl"
         />
-        <div className="inline-flex items-center gap-2 py-1 px-4 rounded-full bg-orange-500/15 backdrop-blur-sm border border-orange-500/30 text-orange-450 text-sm font-semibold animate-pulse">
+        <div className="inline-flex items-center gap-2 py-1 px-4 rounded-full bg-orange-500/15 backdrop-blur-sm border border-orange-500/30 text-orange-400 text-sm font-semibold animate-pulse">
           <Sparkles className="w-4 h-4" /> Academic Project Submission
         </div>
         <h1 className="text-5xl md:text-6xl font-display font-extrabold tracking-tight text-white leading-tight">
@@ -24,7 +24,7 @@ export default function LandingPage({ onEnter }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full mt-4">
         <LandingCard 
-          icon={<MessageSquare className="w-7 h-7 text-emerald-450" />}
+          icon={<MessageSquare className="w-7 h-7 text-emerald-400" />}
           title="AI Complaint Classifier"
           desc="NLP auto-triage determines issue categories and urgency priorities automatically."
         />
@@ -73,7 +73,7 @@ function LandingCard({ icon, title, desc }) {
     <div className="p-6 rounded-2xl glass-dark glass-hover text-left flex flex-col gap-3">
       <div className="p-3 bg-[#141C19]/50 border border-white/5 rounded-xl w-fit">{icon}</div>
       <h3 className="font-display font-semibold text-white text-lg">{title}</h3>
-      <p className="text-sm text-slate-350 leading-relaxed">{desc}</p>
+      <p className="text-sm text-slate-300 leading-relaxed">{desc}</p>
     </div>
   );
 }

@@ -359,12 +359,12 @@ export default function ComplaintsModule({ user, token, complaints, departments,
       <div className="flex justify-between items-center">
         <div>
           <h3 className="text-2xl font-display font-bold text-white">Grievance Registration Desk</h3>
-          <p className="text-sm text-slate-350">View and track citizen reported issues or assign department tasks.</p>
+          <p className="text-sm text-slate-300">View and track citizen reported issues or assign department tasks.</p>
         </div>
         <div className="flex gap-3">
           <button 
             onClick={exportCSV}
-            className="py-2.5 px-4 rounded-xl bg-white/[0.04] backdrop-blur-sm hover:bg-white/10 border border-white/5 hover:scale-[1.01] transition-all text-sm font-semibold flex items-center gap-2 text-slate-250 shadow-sm"
+            className="py-2.5 px-4 rounded-xl bg-white/[0.04] backdrop-blur-sm hover:bg-white/10 border border-white/5 hover:scale-[1.01] transition-all text-sm font-semibold flex items-center gap-2 text-slate-200 shadow-sm"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-400" /> Export CSV Sheet
           </button>
@@ -372,7 +372,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
           {user.role === 'citizen' && (
             <button
               onClick={() => setShowAddForm(true)}
-              className="py-2.5 px-4 rounded-xl bg-orange-600/80 hover:bg-orange-600 border border-orange-500/30 hover:scale-[1.01] transition-all text-sm font-semibold flex items-center gap-2 text-white shadow-lg shadow-orange-550/15"
+              className="py-2.5 px-4 rounded-xl bg-orange-600/80 hover:bg-orange-600 border border-orange-500/30 hover:scale-[1.01] transition-all text-sm font-semibold flex items-center gap-2 text-white shadow-lg shadow-orange-500/15"
             >
               <Plus className="w-4 h-4" /> File New Complaint
             </button>
@@ -385,7 +385,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
           <div className="w-full max-w-2xl p-8 rounded-2xl glass-modal flex flex-col gap-5 overflow-y-auto max-h-[90vh] no-scrollbar">
             <div className="flex justify-between items-center">
               <h4 className="font-display font-bold text-xl text-white">File Civic Grievance</h4>
-              <button onClick={() => setShowAddForm(false)} className="text-slate-400 hover:text-slate-200">
+              <button type="button" aria-label="Close complaint form" onClick={() => setShowAddForm(false)} className="text-slate-400 hover:text-slate-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -424,7 +424,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Grievance Title</label>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Grievance Title</label>
                 <input 
                   type="text" required value={title} onChange={handleTitleChange}
                   placeholder="e.g. Broken water pipeline leaking on street corner"
@@ -433,7 +433,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Describe the Issue</label>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Describe the Issue</label>
                 <textarea 
                   required value={description} onChange={handleDescChange}
                   rows="3"
@@ -465,7 +465,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Category</label>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Category</label>
                   <select 
                     value={category}
                     onChange={e => {
@@ -491,7 +491,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Urgency Priority</label>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Urgency Priority</label>
                   <select 
                     value={priority}
                     onChange={e => {
@@ -554,7 +554,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider">
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
                     Photo Evidence
                   </label>
                   <label className="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
@@ -625,7 +625,7 @@ export default function ComplaintsModule({ user, token, complaints, departments,
                 </button>
                 <button 
                   type="submit"
-                  className="py-2.5 px-5 rounded-xl bg-orange-600/80 text-white hover:bg-orange-600 border border-orange-500/30 hover:scale-[1.01] transition-all font-semibold shadow-lg shadow-orange-550/15"
+                  className="py-2.5 px-5 rounded-xl bg-orange-600/80 text-white hover:bg-orange-600 border border-orange-500/30 hover:scale-[1.01] transition-all font-semibold shadow-lg shadow-orange-500/15"
                 >
                   File Complaint
                 </button>

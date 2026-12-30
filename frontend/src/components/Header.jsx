@@ -8,8 +8,10 @@ export default function Header({ activeTab, isSidebarOpen, setIsSidebarOpen, tok
     <header className="h-16 bg-slate-900/35 backdrop-blur-xl border-b border-white/5 flex items-center justify-between px-6 z-10 shadow-md">
       <div className="flex items-center gap-4">
         <button 
+          type="button"
+          aria-label="Toggle navigation menu"
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="p-1.5 rounded-lg bg-white/[0.04] border border-white/5 hover:bg-white/10 text-slate-350 md:hidden"
+          className="p-1.5 rounded-lg bg-white/[0.04] border border-white/5 hover:bg-white/10 text-slate-300 md:hidden"
         >
           <Menu className="w-5 h-5" />
         </button>

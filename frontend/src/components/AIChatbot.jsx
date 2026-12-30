@@ -133,7 +133,7 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
           <Sparkles className="w-5 h-5 text-emerald-400 animate-pulse" />
           <div>
             <h4 className="font-display font-semibold text-white">AI Virtual Assistant</h4>
-            <span className="text-xs text-slate-450">Guided intake & SLA assistant</span>
+            <span className="text-xs text-slate-400">Guided intake & SLA assistant</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export default function AIChatbot({ token, onUnauthorized, onCreateComplaint }) 
               New Issue
             </button>
           )}
-          <div className="text-[10px] text-emerald-450 font-bold uppercase tracking-wider py-1 px-3 bg-emerald-950/40 border border-emerald-900/30 rounded-full shadow-sm">
+          <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider py-1 px-3 bg-emerald-950/40 border border-emerald-900/30 rounded-full shadow-sm">
             AI Copilot Online
           </div>
         </div>

@@ -39,6 +39,8 @@ export default function AuthForm({
       <div className="w-full max-w-md p-8 rounded-2xl glass-dark flex flex-col gap-6 relative shadow-lg">
         {isCitizenPortal && (
           <button 
+            type="button"
+            aria-label="Close login form"
             onClick={() => onSwitch('landing')}
             className="absolute top-4 right-4 text-slate-400 hover:text-slate-200 transition-colors"
           >
@@ -55,7 +57,7 @@ export default function AuthForm({
           <h2 className="text-3xl font-display font-bold text-white capitalize">
             {isSuperAdminPortal ? 'Super Admin Portal' : isAdminPortal ? 'Admin Portal' : isOfficerPortal ? 'Officer Portal' : `${mode} Profile`}
           </h2>
-          <p className="text-sm text-slate-350">
+          <p className="text-sm text-slate-300">
             {isSuperAdminPortal
               ? 'Restricted System Governance Access Point'
               : isAdminPortal
@@ -78,7 +80,7 @@ export default function AuthForm({
           {mode === 'register' && (
             <>
               <div>
-                <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Full Name</label>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Full Name</label>
                 <input 
                   type="text" required value={name} onChange={e => setName(e.target.value)}
                   placeholder="e.g. Rahul Patel" 
@@ -86,7 +88,7 @@ export default function AuthForm({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Phone Number</label>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Phone Number</label>
                 <input 
                   type="text" required value={phone} onChange={e => setPhone(e.target.value)}
                   placeholder="e.g. +919876543210" 
@@ -97,7 +99,7 @@ export default function AuthForm({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Email Address</label>
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Email Address</label>
             <input 
               type="email"
               required
@@ -120,7 +122,7 @@ export default function AuthForm({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Password</label>
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Password</label>
             <input 
               type="password"
               required
