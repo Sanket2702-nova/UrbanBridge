@@ -485,9 +485,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative flex h-screen bg-[#141C19] bg-grid text-slate-100 overflow-hidden font-sans z-0">
-      <AmbientBlobs />
-
+    <div className="relative flex h-screen bg-[#141415] text-[#ededed] overflow-hidden font-sans z-0">
       <Sidebar
         user={user}
         activeTab={activeTab}
@@ -505,9 +503,10 @@ export default function App() {
           onNavigate={setActiveTab}
         />
 
-        <div className={`flex-1 min-h-0 p-6 ${activeTab === 'ai-chatbot' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto space-y-6'}`}>
+        <div className={`flex-1 min-h-0 p-6 ${activeTab === 'ai-chatbot' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}>
+          <div className={activeTab === 'ai-chatbot' ? 'flex-1 min-h-0 flex flex-col max-w-[1440px] w-full mx-auto' : 'max-w-[1440px] w-full mx-auto space-y-6'}>
           {apiError && (
-            <div className="p-3 rounded-xl bg-red-500/20 border border-red-400/30 text-red-200 text-sm">
+            <div className="p-3 rounded-lg bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#f2a2a4] text-sm">
               API error: {apiError}
             </div>
           )}
@@ -574,6 +573,7 @@ export default function App() {
           )}
           </>
           )}
+          </div>
           </div>
         </div>
       </main>
