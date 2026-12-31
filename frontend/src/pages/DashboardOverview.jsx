@@ -63,8 +63,8 @@ const CustomTooltip = ({ active, payload, label }) => {
         {title}
       </p>
       <div className="space-y-1">
-        {payload.map((entry, idx) => (
-          <div key={idx} className="flex items-center justify-between gap-4">
+        {payload.map((entry) => (
+          <div key={entry.dataKey || entry.name} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-slate-300">
               <span
                 className="w-2 h-2 rounded-full"
@@ -258,10 +258,10 @@ export default function DashboardOverview({ user, complaints }) {
 
   return (
     <div className="space-y-6">
-      <div className="p-6 rounded-2xl glass-dark flex flex-col md:flex-row justify-between gap-4">
+      <div className="p-6 rounded-2xl glass-dark flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
-          <h3 className="text-2xl font-display font-bold text-white">Welcome back, {user.name}!</h3>
-          <p className="text-slate-300 text-sm mt-1">Here is a summary of active city grievances and municipal maintenance records.</p>
+          <h3 className="text-2xl font-display font-semibold text-white">Welcome back, {user.name}</h3>
+          <p className="text-slate-300 text-sm mt-1">Summary of active city grievances and municipal maintenance records</p>
         </div>
         
         <div className="flex flex-wrap gap-3 items-center">
@@ -317,8 +317,9 @@ export default function DashboardOverview({ user, complaints }) {
 
             <div className="inline-flex p-1 rounded-xl bg-black/30 border border-white/10 text-xs font-semibold">
               <button
+                type="button"
                 onClick={() => setBarView('stacked')}
-                className={`px-3 py-1 rounded-lg transition-all ${
+                className={`px-3 py-1 rounded-lg transition-colors ${
                   barView === 'stacked'
                     ? 'bg-orange-500/90 text-white shadow-lg shadow-orange-500/25'
                     : 'text-slate-400 hover:text-white'
@@ -327,8 +328,9 @@ export default function DashboardOverview({ user, complaints }) {
                 Stacked
               </button>
               <button
+                type="button"
                 onClick={() => setBarView('volume')}
-                className={`px-3 py-1 rounded-lg transition-all ${
+                className={`px-3 py-1 rounded-lg transition-colors ${
                   barView === 'volume'
                     ? 'bg-orange-500/90 text-white shadow-lg shadow-orange-500/25'
                     : 'text-slate-400 hover:text-white'
@@ -385,8 +387,8 @@ export default function DashboardOverview({ user, complaints }) {
                       filter="url(#barGlow)"
                       background={{ fill: 'rgba(255,255,255,0.03)', radius: 10 }}
                     >
-                      {barData.map((_, idx) => (
-                        <Cell key={`bar-${idx}`} fill={`url(#${CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length].id})`} />
+                      {barData.map((row, idx) => (
+                        <Cell key={row.category} fill={`url(#${CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length].id})`} />
                       ))}
                       <LabelList dataKey="Count" position="top" fill="#f8fafc" fontSize={11} fontWeight={700} />
                     </Bar>
@@ -458,7 +460,7 @@ export default function DashboardOverview({ user, complaints }) {
                     >
                       {activePieSlices.map((entry, index) => (
                         <Cell
-                          key={`cell-${index}`}
+                          key={entry.name}
                           fill={entry.color}
                           opacity={activePieIndex === null || activePieIndex === index ? 1 : 0.45}
                         />
@@ -467,13 +469,13 @@ export default function DashboardOverview({ user, complaints }) {
                     <Tooltip content={<CustomTooltip />} />
                 </PieChart>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-3xl font-display font-extrabold text-white leading-none tabular-nums">
+                  <span className="text-3xl font-display font-semibold text-white leading-none tabular-nums">
                     {focusedSlice
                       ? `${total > 0 ? Math.round((focusedSlice.value / total) * 100) : 0}%`
                       : `${resolutionRate}%`}
                   </span>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mt-1">
-                    {focusedSlice ? `${focusedSlice.name} (${focusedSlice.value})` : 'Resolved Rate'}
+                  <span className="text-xs font-medium text-slate-400 mt-1.5">
+                    {focusedSlice ? `${focusedSlice.name} (${focusedSlice.value})` : 'Resolved rate'}
                   </span>
                 </div>
               </div>
@@ -734,8 +736,8 @@ function KPICard({ title, value, color, icon }) {
   return (
     <div className={`p-6 rounded-2xl glass-dark glass-hover border-l-4 ${color} flex items-center justify-between shadow-sm`}>
       <div>
-        <span className="text-xs text-slate-400 font-semibold block uppercase tracking-wider mb-1">{title}</span>
-        <strong className="text-3xl font-display font-bold text-white">{value}</strong>
+        <span className="text-xs text-slate-400 font-medium block mb-1.5">{title}</span>
+        <strong className="text-3xl font-display font-semibold text-white tabular-nums leading-none">{value}</strong>
       </div>
       <div className="p-3 bg-[#141C19]/50 border border-white/5 rounded-xl text-slate-300">{icon}</div>
     </div>

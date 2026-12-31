@@ -13,7 +13,7 @@ export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, 
           />
           <div>
             <h1 className="font-display font-semibold text-lg tracking-wide text-white leading-tight">UrbanBridge</h1>
-            <span className="text-xs font-medium text-emerald-400 uppercase tracking-widest">Urban Ops AI</span>
+            <span className="text-[11px] font-medium text-emerald-400 tracking-wide">Municipal Ops</span>
           </div>
         </div>
 
@@ -76,7 +76,7 @@ export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, 
                     : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
                 }`}
               >
-                <ShieldAlert className="w-5 h-5 text-red-500 animate-pulse" />
+                <ShieldAlert className="w-5 h-5 text-red-400 shrink-0" />
                 <span>Emergency SOS</span>
               </button>
             </>
@@ -140,11 +140,12 @@ export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, 
 
       <div className="p-4 border-t border-white/5 bg-transparent">
         <button
+          type="button"
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-red-950/30 hover:text-red-400 border border-white/5 hover:border-red-900/30 transition-all text-sm font-semibold text-slate-300"
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-red-950/30 hover:text-red-400 border border-white/5 hover:border-red-900/30 transition-colors text-sm font-semibold text-slate-300"
         >
           <LogOut className="w-4 h-4" />
-          Logout Session
+          Log out
         </button>
       </div>
     </aside>
