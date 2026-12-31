@@ -200,7 +200,7 @@ class AiController extends Controller
 
         $stateful = $this->handleStatefulIntake($message, $draft);
 
-        if ($apiKey && ! ($stateful['draft']['ready'] ?? false)) {
+        if ($apiKey && ! ($stateful['draft']['ready'] ?? false) && empty($stateful['rejected'])) {
             try {
                 $contextLines = [];
                 foreach ($history as $item) {
@@ -254,6 +254,14 @@ class AiController extends Controller
             return [
                 'reply' => 'No problem, I cleared the previous draft. Which civic issue would you like to report or ask about? (e.g., garbage, pothole, water leakage, street light)',
                 'draft' => [],
+            ];
+        }
+
+        if ($this->isAbusive($input)) {
+            return [
+                'reply' => 'Please keep the message respectful so I can help file your complaint.',
+                'draft' => $draft,
+                'rejected' => true,
             ];
         }
 
@@ -322,7 +330,34 @@ class AiController extends Controller
         if (! empty($draft['category']) && empty($draft['ready'])) {
             $step = $draft['step'] ?? 'location';
 
+            if ($step !== 'location' && preg_match('/\b(change|wrong|edit|update|fix)\s+(the\s+)?location\b/', $input)) {
+                $draft['location'] = '';
+                $draft['step'] = 'location';
+                return [
+                    'reply' => 'Sure — please share the exact location, street name, or nearest landmark for this issue.',
+                    'draft' => $draft,
+                    'rejected' => true,
+                ];
+            }
+
+            if ($this->isGreetingOrFiller($input) || $this->isQuestionOrMeta($message)) {
+                return [
+                    'reply' => $this->repromptForStep($step, 'That doesn\'t look like the detail I need yet.'),
+                    'draft' => $draft,
+                    'rejected' => true,
+                ];
+            }
+
             if ($step === 'location') {
+                $locationError = $this->validateLocation($message);
+                if ($locationError !== null) {
+                    return [
+                        'reply' => $locationError,
+                        'draft' => $draft,
+                        'rejected' => true,
+                    ];
+                }
+
                 $draft['location'] = $message;
                 $draft['step'] = 'time';
                 return [
@@ -332,6 +367,15 @@ class AiController extends Controller
             }
 
             if ($step === 'time') {
+                $timeError = $this->validateTime($message);
+                if ($timeError !== null) {
+                    return [
+                        'reply' => $timeError,
+                        'draft' => $draft,
+                        'rejected' => true,
+                    ];
+                }
+
                 $draft['time'] = $message;
                 if (! empty($draft['details'])) {
                     $draft['step'] = 'ready';
@@ -344,6 +388,15 @@ class AiController extends Controller
                     ];
                 }
             } elseif ($step === 'details') {
+                $detailsError = $this->validateDetails($message);
+                if ($detailsError !== null) {
+                    return [
+                        'reply' => $detailsError,
+                        'draft' => $draft,
+                        'rejected' => true,
+                    ];
+                }
+
                 $draft['details'] = $message;
                 $draft['step'] = 'ready';
                 $draft['ready'] = true;
@@ -367,6 +420,86 @@ class AiController extends Controller
             'reply' => "I'm the Mumbai Smart City AI Assistant. Please tell me the civic issue you're facing (e.g., garbage, pothole, water leakage, sewage, street light, traffic), and I'll ask for the location, time, and details to help you file it.",
             'draft' => $draft,
         ];
+    }
+
+    private function isAbusive(string $input): bool
+    {
+        return (bool) preg_match('/\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|bastard\w*|idiot\w*|stfu|wtf|bs|crap|madarchod|bhenchod|chutiya|gandu|harami)\b/i', $input);
+    }
+
+    private function isGreetingOrFiller(string $input): bool
+    {
+        $clean = trim(preg_replace('/[^\p{L}\p{N}\s]+/u', '', strtolower($input)) ?? '');
+        if ($clean === '') {
+            return true;
+        }
+
+        return (bool) preg_match('/^(hi+|hello+|hey+|helo|namaste|yo|sup|ok+|okay|k|hmm+|hm|yes|yeah|yep|yup|no|nope|nah|idk|na|n\/a|none|test|testing|lol|lmao|asdf+|qwerty|good\s+(morning|afternoon|evening|night)|bye|thanks?)$/i', $clean);
+    }
+
+    private function isQuestionOrMeta(string $message): bool
+    {
+        $trimmed = strtolower(trim($message));
+        if (str_ends_with($trimmed, '?')) {
+            return true;
+        }
+
+        return (bool) preg_match('/^(are you|is this|is that|did you|do you|can you|could you|why |what |who |how |where )/i', $trimmed);
+    }
+
+    private function validateLocation(string $message): ?string
+    {
+        $trimmed = trim($message);
+        $letters = preg_match_all('/\p{L}/u', $trimmed);
+        $words = preg_split('/\s+/u', $trimmed, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $lower = strtolower($trimmed);
+
+        if (mb_strlen($trimmed) < 4 || $letters < 3) {
+            return "Please provide a valid location — e.g., a street name, area, or nearest landmark (like 'Near Andheri Station West' or 'MG Road, Bandra').";
+        }
+
+        $vague = ['here', 'there', 'somewhere', 'outside', 'home', 'house', 'road', 'street', 'area', 'city', 'mumbai', 'india', 'near', 'location'];
+        if (count($words) === 1 && in_array($lower, $vague, true)) {
+            return "That location is too vague. Please include a street name, neighborhood, or nearest landmark (e.g., 'Link Road, Malad West').";
+        }
+
+        return null;
+    }
+
+    private function validateTime(string $message): ?string
+    {
+        $lower = strtolower(trim($message));
+        $matchesTimePattern = (bool) preg_match(
+            '/\b(\d{1,2}(:\d{2})?\s*(am|pm)|\d+\s*(min|mins|minute|minutes|hr|hrs|hour|hours|day|days|week|weeks|month|months|year|years)|today|yesterday|tonight|morning|afternoon|evening|night|last\s+(night|week|month)|since|ago|few\s+(hours|days|weeks)|couple\s+of\s+(hours|days)|just\s+now|always|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i',
+            $lower
+        );
+
+        if (! $matchesTimePattern || mb_strlen($lower) < 3) {
+            return "Please tell me roughly when this issue started — e.g., 'since 8 AM today', 'since yesterday', or 'for 3 days'.";
+        }
+
+        return null;
+    }
+
+    private function validateDetails(string $message): ?string
+    {
+        $trimmed = trim($message);
+        $words = preg_split('/\s+/u', $trimmed, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (mb_strlen($trimmed) < 10 || count($words) < 3) {
+            return "Please share a bit more detail about the issue or severity (e.g., 'overflowing garbage blocking the footpath with a foul smell').";
+        }
+
+        return null;
+    }
+
+    private function repromptForStep(string $step, string $prefix): string
+    {
+        return match ($step) {
+            'location' => "{$prefix}\n\nPlease share the exact location, street name, or nearest landmark (e.g., 'Outside Andheri West station').",
+            'time' => "{$prefix}\n\nSince when has this issue been present? (e.g., 'since 8 AM today', 'since yesterday', 'for 3 days')",
+            default => "{$prefix}\n\nPlease briefly describe the severity or impact (e.g., 'large pile blocking the footpath and causing foul smell').",
+        };
     }
 
     private function heuristicTriage(string $description): array

@@ -157,4 +157,63 @@ class SmartCityApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true);
     }
+
+    public function test_ai_chatbot_validates_guided_intake_fields(): void
+    {
+        $citizen = User::where('email', 'citizen@gmail.com')->firstOrFail();
+        $token = $citizen->createToken('test')->plainTextToken;
+
+        // 1. Start intake for garbage
+        $start = $this->withToken($token)->postJson('/api/ai/chatbot', [
+            'message' => 'garbage',
+            'draft' => [],
+        ])->assertOk();
+        $draft = $start->json('draft');
+        $this->assertSame('location', $draft['step']);
+
+        // 2. Greeting rejected as location
+        $badLoc = $this->withToken($token)->postJson('/api/ai/chatbot', [
+            'message' => 'hi',
+            'draft' => $draft,
+        ])->assertOk();
+        $this->assertSame('location', $badLoc->json('draft.step'));
+        $this->assertSame('', $badLoc->json('draft.location'));
+
+        // 3. Valid location advances to time
+        $goodLoc = $this->withToken($token)->postJson('/api/ai/chatbot', [
+            'message' => 'Near Andheri Station West',
+            'draft' => $badLoc->json('draft'),
+        ])->assertOk();
+        $this->assertSame('time', $goodLoc->json('draft.step'));
+
+        // 4. Question rejected as time
+        $badTime = $this->withToken($token)->postJson('/api/ai/chatbot', [
+            'message' => 'are you sure that is the location',
+            'draft' => $goodLoc->json('draft'),
+        ])->assertOk();
+        $this->assertSame('time', $badTime->json('draft.step'));
+        $this->assertSame('', $badTime->json('draft.time'));
+
+        // 5. Valid time advances to details
+        $goodTime = $this->withToken($token)->postJson('/api/ai/chatbot', [
+            'message' => 'since yesterday morning',
+            'draft' => $badTime->json('draft'),
+        ])->assertOk();
+        $this->assertSame('details', $goodTime->json('draft.step'));
+
+        // 6. Profanity rejected as details
+        $badDetails = $this->withToken($token)->postJson('/api/ai/chatbot', [
+            'message' => 'fuck off',
+            'draft' => $goodTime->json('draft'),
+        ])->assertOk();
+        $this->assertSame('details', $badDetails->json('draft.step'));
+        $this->assertSame('', $badDetails->json('draft.details'));
+
+        // 7. Valid details complete the draft
+        $done = $this->withToken($token)->postJson('/api/ai/chatbot', [
+            'message' => 'Large pile overflowing onto the footpath with foul smell',
+            'draft' => $badDetails->json('draft'),
+        ])->assertOk();
+        $this->assertTrue($done->json('draft.ready'));
+    }
 }
