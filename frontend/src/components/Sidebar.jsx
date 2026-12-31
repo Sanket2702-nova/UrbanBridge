@@ -1,159 +1,150 @@
 import React from 'react';
-import {
-  TrendingUp,
-  FileText,
-  MessageSquare,
-  ShieldAlert,
-  MapPin,
-  LogOut,
-  Building2,
-  Users,
-  ShieldCheck,
-} from 'lucide-react';
-
-function NavItem({ active, onClick, icon: Icon, label }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-sm transition-colors duration-150 ${
-        active
-          ? 'bg-[#232325] text-[#ededed] font-medium border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-          : 'text-[#a1a1a6] font-normal border border-transparent hover:text-[#ededed] hover:bg-white/[0.04]'
-      }`}
-    >
-      <Icon
-        className={`w-4 h-4 shrink-0 ${active ? 'text-[#f59e0b]' : 'text-[#85858b]'}`}
-        strokeWidth={1.5}
-      />
-      <span className="truncate">{label}</span>
-    </button>
-  );
-}
+import { TrendingUp, FileText, MessageSquare, ShieldAlert, MapPin, LogOut, Building2, Users, ShieldCheck } from 'lucide-react';
 
 export default function Sidebar({ user, activeTab, setActiveTab, isSidebarOpen, handleLogout }) {
-  const isStaff = user.role === 'admin' || user.role === 'superadmin';
-
   return (
-    <aside
-      className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0f0f10] border-r border-white/[0.08] flex flex-col justify-between transform transition-transform duration-200 ${
-        isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-      } md:relative md:translate-x-0`}
-    >
+    <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-slate-900/35 backdrop-blur-xl border-r border-white/5 flex flex-col justify-between transform transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0 shadow-2xl`}>
       <div>
-        <div className="h-14 flex items-center px-4 gap-2.5 border-b border-white/[0.08]">
+        <div className="h-16 flex items-center px-6 gap-3 border-b border-white/5 bg-transparent">
           <img
             src="/icons/logo.png"
-            alt="UrbanBridge"
-            className="w-7 h-7 rounded-md object-contain shrink-0"
+            alt="UrbanBridge Logo"
+            className="w-9 h-9 rounded-xl object-contain shrink-0"
           />
-          <div className="min-w-0">
-            <h1 className="text-[15px] font-medium text-[#ededed] leading-none truncate">
-              UrbanBridge
-            </h1>
-            <span className="text-[12px] text-[#85858b] block mt-1 leading-none">
-              Municipal dispatch
+          <div>
+            <h1 className="font-display font-semibold text-lg tracking-wide text-white leading-tight">UrbanBridge</h1>
+            <span className="text-xs font-medium text-emerald-400 uppercase tracking-widest">Urban Ops AI</span>
+          </div>
+        </div>
+
+        <div className="p-4 mx-4 my-4 rounded-xl bg-white/[0.02] border border-white/5 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-orange-600/20 border border-orange-500/30 flex items-center justify-center text-orange-500 font-bold font-display">
+            {user.name.charAt(0)}
+          </div>
+          <div className="overflow-hidden">
+            <h2 className="font-semibold text-sm text-slate-200 truncate">{user.name}</h2>
+            <span className="text-xs text-slate-400 capitalize block truncate">
+              {user.role} Portal{user.area ? ` • ${user.area}` : ''}
             </span>
           </div>
         </div>
 
-        <div className="px-4 py-4">
-          <div className="p-2.5 rounded-lg bg-[#19191b] border border-white/[0.08] flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-md bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#ededed] text-xs font-medium shrink-0">
-              {user.name.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-medium text-sm text-[#ededed] truncate leading-tight">
-                {user.name}
-              </h2>
-              <span className="text-xs text-[#85858b] capitalize block truncate mt-0.5 leading-tight">
-                {user.role}{user.area ? ` · ${user.area}` : ''}
-              </span>
-            </div>
-          </div>
-        </div>
+        <nav className="px-4 space-y-1">
+          <button
+            onClick={() => setActiveTab('dashboard')}
+            className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'dashboard'
+                ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+            }`}
+          >
+            <TrendingUp className="w-5 h-5" />
+            <span>Overview</span>
+          </button>
 
-        <nav className="px-3 space-y-6">
-          <div>
-            <p className="px-3 mb-2 text-xs text-[#85858b]">Workspace</p>
-            <div className="space-y-1">
-              <NavItem
-                active={activeTab === 'dashboard'}
-                onClick={() => setActiveTab('dashboard')}
-                icon={TrendingUp}
-                label="Overview"
-              />
-              <NavItem
-                active={activeTab === 'complaints'}
-                onClick={() => setActiveTab('complaints')}
-                icon={FileText}
-                label="Complaints"
-              />
-              <NavItem
-                active={activeTab === 'map'}
-                onClick={() => setActiveTab('map')}
-                icon={MapPin}
-                label="Map"
-              />
-            </div>
-          </div>
+          <button
+            onClick={() => setActiveTab('complaints')}
+            className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'complaints'
+                ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+            }`}
+          >
+            <FileText className="w-5 h-5" />
+            <span>Complaints</span>
+          </button>
 
           {user.role === 'citizen' && (
-            <div>
-              <p className="px-3 mb-2 text-xs text-[#85858b]">Support</p>
-              <div className="space-y-1">
-                <NavItem
-                  active={activeTab === 'ai-chatbot'}
-                  onClick={() => setActiveTab('ai-chatbot')}
-                  icon={MessageSquare}
-                  label="AI assistant"
-                />
-                <NavItem
-                  active={activeTab === 'sos'}
-                  onClick={() => setActiveTab('sos')}
-                  icon={ShieldAlert}
-                  label="Emergency SOS"
-                />
-              </div>
-            </div>
+            <>
+              <button
+                onClick={() => setActiveTab('ai-chatbot')}
+                className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+                  activeTab === 'ai-chatbot'
+                    ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+                }`}
+              >
+                <MessageSquare className="w-5 h-5 text-emerald-400" />
+                <span>AI Assistant</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('sos')}
+                className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+                  activeTab === 'sos'
+                    ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+                }`}
+              >
+                <ShieldAlert className="w-5 h-5 text-red-500 animate-pulse" />
+                <span>Emergency SOS</span>
+              </button>
+            </>
           )}
 
-          {isStaff && (
-            <div>
-              <p className="px-3 mb-2 text-xs text-[#85858b]">Administration</p>
-              <div className="space-y-1">
-                <NavItem
-                  active={activeTab === 'departments'}
-                  onClick={() => setActiveTab('departments')}
-                  icon={Building2}
-                  label="Departments"
-                />
-                <NavItem
-                  active={activeTab === 'users'}
-                  onClick={() => setActiveTab('users')}
-                  icon={Users}
-                  label={user.role === 'superadmin' ? 'Admins & officers' : 'Officers'}
-                />
-                <NavItem
-                  active={activeTab === 'audit'}
-                  onClick={() => setActiveTab('audit')}
-                  icon={ShieldCheck}
-                  label="Audit log"
-                />
-              </div>
-            </div>
+          <button
+            onClick={() => setActiveTab('map')}
+            className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'map'
+                ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+            }`}
+          >
+            <MapPin className="w-5 h-5" />
+            <span>Interactive Map</span>
+          </button>
+
+          {(user.role === 'admin' || user.role === 'superadmin') && (
+            <button
+              onClick={() => setActiveTab('departments')}
+              className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+                activeTab === 'departments'
+                  ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+              }`}
+            >
+              <Building2 className="w-5 h-5" />
+              <span>Departments</span>
+            </button>
+          )}
+
+          {(user.role === 'admin' || user.role === 'superadmin') && (
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+                activeTab === 'users'
+                  ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+              }`}
+            >
+              <Users className="w-5 h-5" />
+              <span>{user.role === 'superadmin' ? 'Admins & Officers' : 'Officers'}</span>
+            </button>
+          )}
+
+          {(user.role === 'admin' || user.role === 'superadmin') && (
+            <button
+              onClick={() => setActiveTab('audit')}
+              className={`w-full flex items-center gap-3.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+                activeTab === 'audit'
+                  ? 'bg-orange-600/80 hover:bg-orange-600 text-white border border-orange-500/30 shadow-lg shadow-orange-500/15'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
+              }`}
+            >
+              <ShieldCheck className="w-5 h-5" />
+              <span>Audit Log</span>
+            </button>
           )}
         </nav>
       </div>
 
-      <div className="p-3 border-t border-white/[0.08]">
+      <div className="p-4 border-t border-white/5 bg-transparent">
         <button
-          type="button"
           onClick={handleLogout}
-          className="w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-sm text-[#a1a1a6] hover:text-[#ededed] hover:bg-white/[0.04] transition-colors duration-150"
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-red-950/30 hover:text-red-400 border border-white/5 hover:border-red-900/30 transition-all text-sm font-semibold text-slate-300"
         >
-          <LogOut className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
-          <span>Log out</span>
+          <LogOut className="w-4 h-4" />
+          Logout Session
         </button>
       </div>
     </aside>
