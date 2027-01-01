@@ -30,11 +30,47 @@ export default function SOSModule({ user }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <SOSCard icon={Ambulance} title="Ambulance / Medical" color="bg-red-600/80 border-red-500/20 hover:bg-red-600" desc="Dispatch emergency trauma services" onClick={() => triggerSOS('medical')} />
-        <SOSCard icon={Siren} title="Police dispatch" color="bg-blue-600/85 border-blue-500/20 hover:bg-blue-600" desc="Report active crimes or threat" onClick={() => triggerSOS('police')} />
-        <SOSCard icon={Flame} title="Fire Brigade" color="bg-orange-600/80 border-orange-500/20 hover:bg-orange-600" desc="Report fires or structural collapse" onClick={() => triggerSOS('fire')} />
-        <SOSCard icon={LifeBuoy} title="Disaster Rescue" color="bg-emerald-600/80 border-emerald-500/20 hover:bg-emerald-600" desc="Water rescue, Monsoons or Earthquakes" onClick={() => triggerSOS('disaster')} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <SOSCard
+          icon={Ambulance}
+          number="108"
+          title="Ambulance / Medical"
+          desc="Dispatch emergency trauma services"
+          iconClass="bg-red-500/15 border-red-500/25 text-red-400"
+          badgeClass="bg-red-500/10 border-red-500/25 text-red-300"
+          cardHover="border-red-500/20 hover:border-red-500/45 hover:bg-red-950/30"
+          onClick={() => triggerSOS('medical')}
+        />
+        <SOSCard
+          icon={Siren}
+          number="100"
+          title="Police Dispatch"
+          desc="Report active crimes or threats"
+          iconClass="bg-blue-500/15 border-blue-500/25 text-blue-400"
+          badgeClass="bg-blue-500/10 border-blue-500/25 text-blue-300"
+          cardHover="border-blue-500/20 hover:border-blue-500/45 hover:bg-blue-950/30"
+          onClick={() => triggerSOS('police')}
+        />
+        <SOSCard
+          icon={Flame}
+          number="101"
+          title="Fire Brigade"
+          desc="Report fires or structural collapse"
+          iconClass="bg-orange-500/15 border-orange-500/25 text-orange-400"
+          badgeClass="bg-orange-500/10 border-orange-500/25 text-orange-300"
+          cardHover="border-orange-500/20 hover:border-orange-500/45 hover:bg-orange-950/30"
+          onClick={() => triggerSOS('fire')}
+        />
+        <SOSCard
+          icon={LifeBuoy}
+          number="112"
+          title="Disaster Rescue"
+          desc="Water rescue, monsoons or earthquakes"
+          iconClass="bg-emerald-500/15 border-emerald-500/25 text-emerald-400"
+          badgeClass="bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+          cardHover="border-emerald-500/20 hover:border-emerald-500/45 hover:bg-emerald-950/30"
+          onClick={() => triggerSOS('disaster')}
+        />
       </div>
 
       {(gpsLoading || sosStatus) && (
@@ -74,18 +110,24 @@ export default function SOSModule({ user }) {
   );
 }
 
-function SOSCard({ icon: Icon, title, color, desc, onClick }) {
+function SOSCard({ icon: Icon, number, title, desc, iconClass, badgeClass, cardHover, onClick }) {
   return (
-    <button 
+    <button
+      type="button"
       onClick={onClick}
-      className={`p-6 rounded-2xl text-left text-white border backdrop-blur-sm shadow-md flex flex-col justify-between h-40 transition-colors ${color}`}
+      className={`group p-5 rounded-2xl glass-dark text-left border flex flex-col justify-between h-44 transition-colors ${cardHover}`}
     >
-      <div className="p-2.5 rounded-xl bg-white/15 border border-white/15 w-fit">
-        <Icon className="w-6 h-6" />
+      <div className="flex items-start justify-between gap-3 w-full">
+        <div className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${iconClass}`}>
+          <Icon className="w-6 h-6" strokeWidth={2} />
+        </div>
+        <span className={`px-2.5 py-1 rounded-lg border text-xs font-bold tabular-nums tracking-wide ${badgeClass}`}>
+          {number}
+        </span>
       </div>
       <div>
-        <h4 className="font-display font-bold text-lg leading-tight">{title}</h4>
-        <p className="text-xs text-white/90 mt-1 leading-relaxed">{desc}</p>
+        <h4 className="font-display font-bold text-white text-lg leading-tight">{title}</h4>
+        <p className="text-xs text-slate-400 group-hover:text-slate-300 mt-1.5 leading-relaxed transition-colors">{desc}</p>
       </div>
     </button>
   );
