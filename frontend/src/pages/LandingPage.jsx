@@ -13,6 +13,9 @@ export default function LandingPage({ onEnter }) {
   return (
     <div className="flex-1 flex flex-col justify-center items-center px-6 py-12 max-w-5xl mx-auto relative z-10">
       <div className="space-y-4 text-center">
+        <div className="flex justify-center mb-2">
+          <img src="/icons/logo.png" alt="UrbanBridge Logo" className="w-20 h-20 rounded-2xl object-contain shadow-lg" />
+        </div>
         <div className="inline-flex items-center gap-2 py-1 px-4 rounded-full bg-orange-500/15 backdrop-blur-sm border border-orange-500/30 text-orange-400 text-sm font-semibold">
           <Sparkles className="w-4 h-4" /> Academic Project Submission
         </div>
