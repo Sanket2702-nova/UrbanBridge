@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Shield, PhoneCall } from 'lucide-react';
+import { ShieldAlert, Ambulance, Siren, Flame, LifeBuoy, PhoneCall } from 'lucide-react';
 
 export default function SOSModule({ user }) {
   const [sosStatus, setSosStatus] = useState(null);
@@ -31,10 +31,10 @@ export default function SOSModule({ user }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <SOSCard title="Ambulance / Medical" color="bg-red-600/80 border-red-500/20 hover:bg-red-600" desc="Dispatch emergency trauma services" onClick={() => triggerSOS('medical')} />
-        <SOSCard title="Police dispatch" color="bg-blue-600/85 border-blue-500/20 hover:bg-blue-600" desc="Report active crimes or threat" onClick={() => triggerSOS('police')} />
-        <SOSCard title="Fire Brigade" color="bg-orange-600/80 border-orange-500/20 hover:bg-orange-600" desc="Report fires or structural collapse" onClick={() => triggerSOS('fire')} />
-        <SOSCard title="Disaster Rescue" color="bg-emerald-600/80 border-emerald-500/20 hover:bg-emerald-600" desc="Water rescue, Monsoons or Earthquakes" onClick={() => triggerSOS('disaster')} />
+        <SOSCard icon={Ambulance} title="Ambulance / Medical" color="bg-red-600/80 border-red-500/20 hover:bg-red-600" desc="Dispatch emergency trauma services" onClick={() => triggerSOS('medical')} />
+        <SOSCard icon={Siren} title="Police dispatch" color="bg-blue-600/85 border-blue-500/20 hover:bg-blue-600" desc="Report active crimes or threat" onClick={() => triggerSOS('police')} />
+        <SOSCard icon={Flame} title="Fire Brigade" color="bg-orange-600/80 border-orange-500/20 hover:bg-orange-600" desc="Report fires or structural collapse" onClick={() => triggerSOS('fire')} />
+        <SOSCard icon={LifeBuoy} title="Disaster Rescue" color="bg-emerald-600/80 border-emerald-500/20 hover:bg-emerald-600" desc="Water rescue, Monsoons or Earthquakes" onClick={() => triggerSOS('disaster')} />
       </div>
 
       {(gpsLoading || sosStatus) && (
@@ -74,13 +74,15 @@ export default function SOSModule({ user }) {
   );
 }
 
-function SOSCard({ title, color, desc, onClick }) {
+function SOSCard({ icon: Icon, title, color, desc, onClick }) {
   return (
     <button 
       onClick={onClick}
-      className={`p-6 rounded-2xl text-left text-white border backdrop-blur-sm shadow-md flex flex-col justify-between h-40 transition-all hover:scale-[1.02] ${color}`}
+      className={`p-6 rounded-2xl text-left text-white border backdrop-blur-sm shadow-md flex flex-col justify-between h-40 transition-colors ${color}`}
     >
-      <Shield className="w-8 h-8 opacity-80" />
+      <div className="p-2.5 rounded-xl bg-white/15 border border-white/15 w-fit">
+        <Icon className="w-6 h-6" />
+      </div>
       <div>
         <h4 className="font-display font-bold text-lg leading-tight">{title}</h4>
         <p className="text-xs text-white/90 mt-1 leading-relaxed">{desc}</p>
