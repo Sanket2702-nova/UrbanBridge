@@ -38,15 +38,19 @@ export default function LandingPage({ onEnter }) {
           onClick={() => onEnter('login')}
           className="liquid-btn py-3.5 px-8 rounded-xl text-white font-semibold text-lg"
         >
-          <span className="liquid-fill" aria-hidden="true" />
-          <span className="relative z-10">Sign In Dashboard</span>
+          <span className="liquid-fill" aria-hidden="true">
+            <span className="liquid-water-body" />
+          </span>
+          <span className="liquid-text">Sign In Dashboard</span>
         </button>
         <button
           onClick={() => onEnter('register')}
           className="liquid-btn liquid-btn-secondary py-3.5 px-8 rounded-xl text-slate-200 font-semibold text-lg"
         >
-          <span className="liquid-fill" aria-hidden="true" />
-          <span className="relative z-10">Create Citizen Account</span>
+          <span className="liquid-fill" aria-hidden="true">
+            <span className="liquid-water-body" />
+          </span>
+          <span className="liquid-text">Create Citizen Account</span>
         </button>
         <div>
           <InstallAppButton variant="landing" />

@@ -352,42 +352,68 @@ button:not(:disabled):active {
 
 .liquid-fill {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
+  left: 0;
+  bottom: -100%;
+  width: 100%;
+  height: 100%;
+  transition: bottom 420ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
   z-index: 0;
-  opacity: 0;
-  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
 }
 
 .liquid-btn:hover .liquid-fill {
-  opacity: 1;
+  bottom: -20%;
+}
+
+.liquid-fill::before,
+.liquid-fill::after {
+  content: '';
+  position: absolute;
+  left: -40%;
+  width: 180%;
+  height: 30px;
+  background: transparent;
+  border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
 }
 
 .liquid-fill::before {
-  content: '';
+  top: -15px;
+  background: rgba(249, 115, 22, 0.45);
+  animation: liquid-blob 3s infinite alternate ease-in-out;
+  filter: blur(1px);
+}
+
+.liquid-fill::after {
+  top: -10px;
+  background: rgba(234, 88, 12, 0.35);
+  animation: liquid-blob 4s infinite alternate-reverse ease-in-out;
+  filter: blur(1px);
+}
+
+.liquid-water-body {
   position: absolute;
-  bottom: -100%;
-  left: -10%;
-  width: 120%;
-  height: 140%;
-  background: radial-gradient(ellipse at 50% 100%, rgba(249, 115, 22, 0.55) 0%, rgba(234, 88, 12, 0.25) 45%, transparent 70%);
-  border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
-  animation: liquid-blob 6s infinite alternate ease-in-out;
-  filter: blur(2px);
-  transition: bottom 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  inset: 0;
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.35) 0%, rgba(234, 88, 12, 0.25) 100%);
 }
 
-.liquid-btn:hover .liquid-fill::before {
-  bottom: -40%;
+.liquid-btn-secondary .liquid-water-body {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
 }
 
-.liquid-btn-secondary .liquid-fill::before {
-  background: radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 45%, transparent 70%);
+.liquid-btn-secondary .liquid-fill::before,
+.liquid-btn-secondary .liquid-fill::after {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.liquid-btn .liquid-text {
+  position: relative;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .liquid-fill::before {
+  .liquid-fill::before,
+  .liquid-fill::after {
     animation: none;
   }
 }
