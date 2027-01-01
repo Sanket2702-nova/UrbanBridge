@@ -97,16 +97,33 @@ export default function SOSModule({ user }) {
         </div>
       )}
 
-      <div className="p-6 rounded-2xl glass-dark space-y-3 shadow-lg">
-        <h4 className="font-display font-semibold text-white">Direct Dial Hotline Numbers</h4>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm pt-2">
-          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 flex items-center gap-2 hover:bg-white/5 transition-all shadow-sm text-slate-200"><PhoneCall className="w-4 h-4 text-orange-500" />National: <strong>112</strong></div>
-          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 flex items-center gap-2 hover:bg-white/5 transition-all shadow-sm text-slate-200"><PhoneCall className="w-4 h-4 text-red-500" />Police: <strong>100</strong></div>
-          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 flex items-center gap-2 hover:bg-white/5 transition-all shadow-sm text-slate-200"><PhoneCall className="w-4 h-4 text-orange-500" />Fire: <strong>101</strong></div>
-          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 flex items-center gap-2 hover:bg-white/5 transition-all shadow-sm text-slate-200"><PhoneCall className="w-4 h-4 text-emerald-400" />Ambulance: <strong>108</strong></div>
+      <div className="p-6 rounded-2xl glass-dark space-y-4 shadow-lg">
+        <h4 className="font-display font-semibold text-white text-lg">Direct Dial Hotline Numbers</h4>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <HotlineCard label="National Emergency" number="112" iconClass="bg-amber-500/15 border-amber-500/25 text-amber-400" hoverClass="hover:border-amber-500/40" />
+          <HotlineCard label="Police" number="100" iconClass="bg-blue-500/15 border-blue-500/25 text-blue-400" hoverClass="hover:border-blue-500/40" />
+          <HotlineCard label="Fire Brigade" number="101" iconClass="bg-orange-500/15 border-orange-500/25 text-orange-400" hoverClass="hover:border-orange-500/40" />
+          <HotlineCard label="Ambulance" number="108" iconClass="bg-emerald-500/15 border-emerald-500/25 text-emerald-400" hoverClass="hover:border-emerald-500/40" />
         </div>
       </div>
     </div>
+  );
+}
+
+function HotlineCard({ label, number, iconClass, hoverClass }) {
+  return (
+    <a
+      href={`tel:${number}`}
+      className={`p-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 ${hoverClass} flex items-center gap-3.5 transition-colors`}
+    >
+      <div className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${iconClass}`}>
+        <PhoneCall className="w-5 h-5" />
+      </div>
+      <div className="min-w-0">
+        <span className="text-xs text-slate-300 font-medium block truncate">{label}</span>
+        <strong className="text-xl font-display font-bold text-white tabular-nums leading-tight block">{number}</strong>
+      </div>
+    </a>
   );
 }
 
